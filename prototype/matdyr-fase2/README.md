@@ -419,3 +419,5 @@ Uten flagget er fordelingen, lagringen og spillet som før. B3 (uendrede sjelden
 - Punktene på matkroppen trekkes nå jevnt over overflaten, ikke bare fra hjørnene. På osteklossen fantes toppflaten derfor ikke, og hodet ble flyttet ut på et hjørne. Nå står hodet midt oppå.
 - Testen feiler hvis hodet er flyttet mer enn 8 cm sidelengs fra plassen i dyremodellen.
 - `tobein-hals.png` er oppdatert.
+
+- Even 29.11.2026 om flamingohodene som sitter litt nede i maten: «Dette er ok».
