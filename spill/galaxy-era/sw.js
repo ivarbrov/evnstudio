@@ -7,7 +7,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILER)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(navn => Promise.all(navn.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(navn => Promise.all(navn.filter(n => n !== CACHE && n.startsWith('galaxy-era-')).map(n => caches.delete(n)))).then(() => self.clients.claim()));
 });
 // Nett først (så oppdateringer kommer med en gang), lagret kopi hvis man er uten nett
 self.addEventListener('fetch', e => {

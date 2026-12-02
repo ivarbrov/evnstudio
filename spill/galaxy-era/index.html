@@ -46,7 +46,7 @@
   .kort h3 { margin: 4px 0; color: #ffe9b0; }
   .kort p { margin: 4px 0 10px; color: #ccc; font-size: 14px; min-height: 36px; }
   .kort .niva { color: #7fd4ff; font-size: 14px; margin-bottom: 8px; }
-  .kort button { width: 100%; padding: 9px; font-size: 15px; font-weight: bold; border-radius: 8px; border: none; cursor: pointer;
+  .kort button { width: 100%; min-height: 44px; padding: 9px; font-size: 15px; font-weight: bold; border-radius: 8px; border: none; cursor: pointer;
     background: #ffc107; color: #3d2a17; }
   .kort button:disabled { background: #666; color: #bbb; cursor: default; }
   @media (max-width: 600px) {
@@ -106,12 +106,15 @@
   #meny .vansk button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   #meny .vansk-info { font-size: 13px; color: #c7cde0; min-height: 2.6em; }
   @media (max-width: 420px) { #meny .vansk button { font-size: 14px; white-space: nowrap; padding: 6px 2px; } }
-  @media (max-height: 700px) { #meny .vansk-info, #meny .evn-ver { display: none; } #meny .boks { gap: 8px; } #meny .meny-maskot { width: 35px; } #meny .start { padding: 12px; } }
+  @media (max-height: 700px) { #meny .vansk-info { display: none; } #meny .boks { gap: 8px; } #meny .meny-maskot { width: 35px; } #meny .start { padding: 12px; } }
   #meny .andre { font-size: 18px; font-weight: bold; padding: 12px; border-radius: 14px; border: 2px solid rgba(255,213,74,0.7); background: rgba(255,213,74,0.12); color: #ffe9b0; cursor: pointer; }
   #meny .andre:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   #meny.seier h1 { font-size: 34px; }
   #meny .lagret.stats { color: #ffe9b0; font-size: 16px; line-height: 1.6; }
-  @media (max-height: 500px) { #meny .vansk-info { display: none; } #meny .vansk button { min-height: 40px; } }
+  @media (max-height: 500px) { #meny .vansk-info { display: none; } #meny .vansk button { min-height: 44px; } }
+  /* Lave skjermer (liggende mobil): styringen står i pausen og nederst på skjermen, så den skjules her for at Start alltid skal synes */
+  @media (max-height: 430px) { #meny #menyStyring, #meny .vansk-tittel { display: none; } #meny .boks { gap: 5px; padding: 8px 16px; } #meny h1 { font-size: 20px; }
+    #meny .start { padding: 8px; font-size: 20px; } #meny .evn-tilbake { padding: 4px 0; min-height: 44px; display: flex; align-items: center; justify-content: center; } }
   /* EVN Studio-maskoten på startkortet (bare Era Defenders): står til venstre for målet og styringen,
      aldri over tittel eller Start-knapp. Vises ikke på «Du ble slått ut»-skjermen eller i liggende mobil. */
   #meny .meny-intro { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: left; }
@@ -158,6 +161,7 @@
     padding: 16px 22px; font-size: 20px; font-weight: bold; border-radius: 14px; border: 3px solid #1f3f80;
     background: #3a6fd8; color: #fff; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,0.6); z-index: 10; }
 </style>
+<script src="../../statistikk.js" data-spill="galaxy-era" defer></script>
 </head>
 <body>
 <!-- E-coins (felles for alle EVN-spill). Spillet virker som før hvis den ikke lastes. -->
@@ -177,7 +181,7 @@ addEventListener('keydown',function(){t(false);},true);})();
   <div class="lagret" id="menyLagret"></div>
   <div class="meny-intro">
   <img class="meny-maskot" src="../../bilder/robot-start-kamp-130.webp" srcset="../../bilder/robot-start-kamp-130.webp 1x, ../../bilder/robot-start-kamp-260.webp 2x" width="166" height="260" alt="" decoding="async" onerror="this.remove()">
-  <div class="maal" id="menyMaal">Forsvar basen på planetene i solsystemet! Klar 10 bølger for å reise videre.</div>
+  <div class="maal" id="menyMaal">Forsvar basen på alle planetene!</div>
   </div>
   <ul id="menyStyring">
     <li class="bare-pc">⌨️ Gå: <b>W A S D</b> eller pilene</li>
@@ -561,6 +565,7 @@ const taster = {};
 let tilstand = 'start'; // start, spill, base, slutt
 let mus = { x: 0, y: 0, brukt: false }; // hvor musepila er
 let piler = [];
+const REDUSERT_BEVEGELSE = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 let helt, fiender, kuler, mynter, tekster, partikler, traer, bolge, kamera, tid, risting, bakke;
 const bakker = {}; // ferdig tegnet bakke for hver verden
 let kanonkuler = [], lyn = [];
@@ -989,7 +994,6 @@ function lagre() {
   try {
     const d = {};
     for (const k of ['niva', 'xp', 'penger', 'drikker', 'pynt', 'bygget', 'verden', 'portalApen', 'sjekkpunkt', 'alleKlart', 'murLiv', 'tarnLiv', 'vansk', 'runde', 'seiret', 'spilletid', 'bosser', 'dodsfall', 'basenavn', 'hoyesteVerden', 'seiretPa']) d[k] = helt[k];
-    d.epoker = 7;
     localStorage.setItem(LAGRE_NOKKEL, JSON.stringify(d));
   } catch (e) { /* lagring er ikke tilgjengelig – spillet virker likevel */ }
 }
@@ -1003,8 +1007,14 @@ function hentLagring() {
       vansk: 'lett', runde: 0, seiret: false, spilletid: 0, bosser: 0, dodsfall: 0 }; // lagringer fra før 1.11.2026 spiller videre på Lett, slik de gjorde før
     const h = Object.assign(standard, d);
     if (!d.hoyesteVerden) h.hoyesteVerden = 0; // settes etter at epoke-flyttingen under er gjort
-    // Før Robotfabrikken kom, var romstasjonen verden 5. Da blir du der du var.
-    if (!d.epoker && h.verden >= 5) { h.verden += 1; h.alleKlart = false; }
+    // F3: rett opp felt med feil type, så en ødelagt lagring aldri stopper oppstarten
+    const tall = (v, min, std) => (typeof v === 'number' && isFinite(v) && v >= min) ? Math.floor(v) : std;
+    for (const [k, min, std] of [['niva', 1, 1], ['xp', 0, 0], ['penger', 0, 0], ['drikker', 0, 0], ['verden', 1, 1], ['sjekkpunkt', 0, 0], ['murLiv', 0, 0], ['runde', 0, 0], ['spilletid', 0, 0], ['bosser', 0, 0], ['dodsfall', 0, 0]]) h[k] = tall(h[k], min, std);
+    if (!h.bygget || typeof h.bygget !== 'object' || Array.isArray(h.bygget)) h.bygget = {};
+    for (const id in h.bygget) if (!BYGNINGER.some(b => b.id === id) || typeof h.bygget[id] !== 'number') delete h.bygget[id];
+    h.pynt = Array.isArray(h.pynt) ? h.pynt.filter(p => p && typeof p.x === 'number' && typeof p.y === 'number') : [];
+    h.tarnLiv = Array.isArray(h.tarnLiv) && h.tarnLiv.length === 4 ? h.tarnLiv.map(v => tall(v, 0, 0)) : [0, 0, 0, 0];
+    h.basenavn = typeof h.basenavn === 'string' ? h.basenavn : '';
     if (!VERDENER[h.verden]) h.verden = 1;
     if (!VANSKELIGHET[h.vansk]) h.vansk = 'lett';
     // Seieren gjelder siste spillbare planet. Kommer det nye planeter, er sluttkampen ikke vunnet ennå (0.1.0 hadde bare Merkur).
@@ -3331,7 +3341,8 @@ function tegnSikte() {
 function tegn() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.save();
-  const rx = risting ? (Math.random() - 0.5) * risting : 0, ry = risting ? (Math.random() - 0.5) * risting : 0;
+  const rist = REDUSERT_BEVEGELSE ? 0 : risting; // T3: ingen skjermristing ved «redusert bevegelse»
+  const rx = rist ? (Math.random() - 0.5) * rist : 0, ry = rist ? (Math.random() - 0.5) * rist : 0;
   ctx.scale(zoom, zoom);
   ctx.translate(-kamera.x + rx, -kamera.y + ry);
   ctx.drawImage(bakke, 0, 0);
@@ -3452,7 +3463,7 @@ function oppdaterMeny() {
   document.getElementById('menyEpoke').textContent = start ? VERDENSNAVN[helt.verden] : 'Du kom til bølge ' + bolge + '. Du starter igjen på bølge ' + (helt.sjekkpunkt + 1) + '.';
   document.getElementById('menyLagret').textContent = start ? (helt.niva > 1 || helt.verden > 1 ? '💾 Fortsetter der du slapp: nivå ' + helt.niva : '')
     : 'Du beholder nivå ' + helt.niva + ', ' + helt.penger + ' 💰 og alt i basen 🏰';
-  document.getElementById('menyMaal').textContent = start ? 'Forsvar basen på planetene i solsystemet! Klar 10 bølger for å reise videre.' : 'Tips: Bygg i basen for å bli sterkere.';
+  document.getElementById('menyMaal').textContent = start ? 'Forsvar basen på alle planetene!' : 'Tips: Bygg i basen for å bli sterkere.';
   document.getElementById('menyStyring').style.display = start ? '' : 'none';
   document.getElementById('menyStart').textContent = start ? '▶ Start' : '▶ Prøv igjen';
   document.querySelector('#meny .evn-merke').style.display = start ? '' : 'none';
@@ -3579,7 +3590,7 @@ EVNPause({
   knapp: (b, k) => { b.style.cssText = 'position:fixed;top:68px;right:16px;z-index:24'; k.style.cssText = 'position:fixed;top:68px;right:72px;z-index:24'; document.body.append(k, b); },
   kart: {
     forhold: VERDEN_BREDDE / VERDEN_HOYDE,
-    info: () => '🟡 Du · 🔴 Monstre · 🏰 Basen',
+    info: () => '🟡 Du · 🔴 Monstre · 🏰 Basen · ⚫ ' + (epoke().hinder === 'tre' ? 'Trær' : 'Steiner'),
     tegn: (c, w, h) => {
       const sx = w / VERDEN_BREDDE, sy = h / VERDEN_HOYDE, prikk = (x, y, r, farge, kant) => { c.beginPath(); c.arc(x * sx, y * sy, r, 0, Math.PI * 2); c.fillStyle = farge; c.fill(); if (kant) { c.lineWidth = 2; c.strokeStyle = kant; c.stroke(); } };
       if (bakke) c.drawImage(bakke, 0, 0, w, h); else { c.fillStyle = '#2e4a26'; c.fillRect(0, 0, w, h); }
@@ -3618,6 +3629,5 @@ nyttSpill();
 lokke();
 </script>
 <!-- Anonym statistikk på evnstudio.no (gjør ingenting andre steder) -->
-<script src="../../statistikk.js" data-spill="galaxy-era" defer></script>
 </body>
 </html>
