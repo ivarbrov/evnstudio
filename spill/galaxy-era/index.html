@@ -1337,6 +1337,7 @@ function startSpill() {
   else { helt = hentLagring(); nyttSpill(); } tilstand = 'spill';
   lagre();
   document.getElementById('baseKnapp').style.display = 'block';
+  try { document.dispatchEvent(new Event('evn-start')); } catch (e) {} // felles statistikk (ST1)
 }
 
 function drikk(automatisk) {
