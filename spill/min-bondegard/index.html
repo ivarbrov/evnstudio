@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- EVN-SIKKERHET slutt -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Min Bondegård 0.42.0 – EVN Studio</title>
+<title>Min Bondegård 0.43.0 – EVN Studio</title>
 <link rel="stylesheet" href="../../fonter/fonter.css">
 <link rel="icon" href="../../favicon.png">
 <style>
@@ -94,10 +94,18 @@
   .knapper { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
   .knapper .knapp { flex:1 1 auto; }
   .ko { display:flex; gap:8px; margin:8px 0 2px; }
-  .kal { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; margin:10px 0; }   /* 0.38.0 julekalenderen */
-  .luke { min-height:48px; border-radius:10px; border:2px solid #c81f2a; background:#fff; font:700 17px system-ui; color:#7a1018; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2px; }
-  .luke small { font-size:15px; } .luke.klar { background:#ffd23f; border-color:#b8860b; color:#3a2418; cursor:pointer; animation:lukePuls 1.6s ease-in-out infinite; } .luke.apnet { background:#f3e7d3; border-color:#d8c4a4; color:#8a7560; } .luke:disabled { cursor:default; }
-  @keyframes lukePuls { 50% { transform:scale(1.06); } } @media (prefers-reduced-motion: reduce) { .luke.klar { animation:none; } }
+  .kalTavle { background:#7a0f16; border:4px solid #ffc93c; border-radius:16px; padding:8px 10px 10px; margin:10px 0; box-shadow:inset 0 0 0 3px #b3161f; }   /* 0.43.0 julekalenderen som julehuset */
+  .kalTopp { text-align:center; color:#ffe7a3; font:700 15px system-ui; margin:2px 0 8px; }
+  .kal { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; perspective:600px; }
+  .luke { position:relative; min-height:50px; border-radius:8px; border:0; box-shadow:inset 0 0 0 3px #ffc93c, inset 0 0 0 6px rgba(0,0,0,0.15); font:800 19px system-ui; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2px; transform-origin:left center; transition:transform .45s ease-in; }
+  .luke.f0 { background:#c81f2a; color:#fff6e3; } .luke.f1 { background:#2e7d32; color:#fff6e3; } .luke.f2 { background:#fff6e3; color:#b3161f; }
+  .luke:disabled:not(.apnet) { opacity:.82; } .luke:disabled { cursor:default; }
+  .luke.klar { cursor:pointer; box-shadow:inset 0 0 0 3px #ffc93c, 0 0 0 3px #ffe066, 0 0 14px 4px rgba(255,214,64,.75); animation:lukePuls 1.6s ease-in-out infinite; z-index:1; }
+  .luke i { position:absolute; top:1px; right:3px; font-style:normal; font-size:13px; }
+  .luke.apnet { background:#2a1510; color:#ffe7a3; box-shadow:inset 0 0 0 2px #8a5a2b; } .luke.apnet b { font-size:12px; position:absolute; top:2px; left:5px; } .luke.apnet small { font-size:22px; }
+  .luke.apnet::before { content:''; position:absolute; left:-3px; top:3px; bottom:3px; width:6px; border-radius:3px; background:#c81f2a; box-shadow:0 0 0 1px #ffc93c; }
+  .luke.aapner { animation:none; transform:rotateY(-105deg); }
+  @keyframes lukePuls { 50% { transform:scale(1.07); } } @media (prefers-reduced-motion: reduce) { .luke.klar { animation:none; } .luke { transition:none; } }
   .ko .plass { flex:1; border:2px dashed #d8c494; border-radius:12px; min-height:52px; display:flex; align-items:center; justify-content:center; gap:6px; font-weight:800; color:#7a6142; }
   .ko .plass.full { border-style:solid; background:#fff3c9; color:#5a3d16; }
   .ko .plass.klar { border-style:solid; background:#d9f5c4; color:#1f5a0f; }
@@ -297,7 +305,7 @@
     </div>
     <button class="stor evn-start" id="startBtn" type="button">▶ Start</button>
     <a class="evn-tilbake" id="evnTilbake" href="../../" hidden>← Tilbake til EVN Studio</a>
-    <div class="evn-ver" id="versjon">Versjon 0.42.0</div>
+    <div class="evn-ver" id="versjon">Versjon 0.43.0</div>
   </div>
 </div>
 
@@ -568,7 +576,7 @@ window.EVNPause = function (cfg) {
 };
 </script>
 
-<script>window.MB_VERSJON = '0.42.0'; window.MB_MYK_VEI = true; window.MB_UTEN_BEITE = true;
+<script>window.MB_VERSJON = '0.43.0'; window.MB_MYK_VEI = true; window.MB_UTEN_BEITE = true;
 /* B3 (standarden): uten WebGL sier startkortet at 3D ikke virker, i stedet for et generelt feilkort (QA 9.11) */
 window.MB_INGEN_WEBGL = (function () { try { var c = document.createElement('canvas'); return !(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return true; } })();
 if (window.MB_INGEN_WEBGL) { var mbB = document.getElementById('startBtn'), mbP = document.createElement('p'); mbB.hidden = true; mbP.style.cssText = 'font-size:18px;font-weight:800;color:#b23a1f;margin:8px 0';

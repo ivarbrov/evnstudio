@@ -764,7 +764,7 @@ function plasserAlt() {
     if (D.bygg[b].arr && !treSynlig(b)) { if (t) { t.gruppe.visible = false; t.plassert = false; } continue; }   /* 0.39.2 (QA 21.11): festens bygg står bare i festmåneden */
     if (D.bygg[b].arr && (!t || !t.plassert) && sb.x !== null && festPlassOpptatt(b, sb)) { sb.x = null; sb.z = null; if (t) t.plassert = false; }   /* 0.39.3 (QA 21.11): står noe der nå, også etter omlasting, får bygget ny plass */   /* 0.37.0: juletreet står i desember, og hele året når det er ditt */
     if (!t && sb.x === null && !finnLedigPlass({fot: FOT[b], r: 0}, ...STANDARD[b])) continue;   /* 0.9.8: ingen ledig plass ennå. Byggemenyen foreslår å kjøpe Enga */
-    const modell = sb.eid ? 'bygd' + (D.bygg[b].tre ? treTrinn() + (treStjerne() ? '*' : '') : '') + (D.bygg[b].kal ? s.kal.apnet.length : '') : 'plass';
+    const modell = sb.eid ? 'bygd' + (D.bygg[b].tre ? treTrinn() + (treStjerne() ? '*' : '') : '') + (D.bygg[b].kal ? s.kal.apnet.length + '-' + kalKlare().length : '') : 'plass';
     if (t && t.modell !== modell) { scene.remove(t.gruppe); const i = klikkbare.indexOf(t.gruppe); if (i >= 0) klikkbare.splice(i, 1); ting.delete(b); t = null; }
     if (!t) { const g = sb.eid ? MODELL[b]() : lagByggeplass(D.bygg[b].navn.replace(/ og beite$/, '').replace(/et$|en$|a$/, '')); scene.add(g); eierAv(g); klikkbar(g);
       t = {type: 'bygg', id: b, gruppe: g, fot: FOT[b], hoyde: sb.eid ? HOYDE[b] : 3.0, modell}; t.ikon = lagIkon(t.hoyde); g.add(t.ikon); ting.set(b, t); }
@@ -783,7 +783,7 @@ function plasserAlt() {
   s.plasser.std = {x: 5, z: 0, r: 0};
   synkKyr(); synkPynt(); synkKjopPynt(); settGullgard(s.gaver.gullgard && s.gaver.gullPaa);
 }
-const MODELL = {blabaerbusk: lagBlabaerbusk, gavepapirmaskin: lagGavepapirmaskin, gavemaskin: lagGavemaskin, juletre: () => lagJuletre(treTrinn(), treStjerne()), julekalender: lagJulekalender, festbord: lagFestbord, forkvern: lagForkvern, bakeri: lagBakeri, meieri: lagMeieri, fjos: lagFjos, sukkerverk: lagSukkerverk, popkorn: lagPopkorn, kjokken: lagKjokken, grisebinge: () => lagGrisebinge(false), geitefjos: () => lagGrisebinge('geit'), epletre: lagEpletre, bikube: lagBikube, sauefjos: () => lagGrisebinge(true), paibakeri: lagPaibakeri, vevstol: lagVevstol}, HOYDE = {blabaerbusk: 2.4, julekalender: 3.2, gavepapirmaskin: 3.4, gavemaskin: 3.6, juletre: 5.2, vevstol: 3.9, festbord: 2.9, grisebinge: 3.2, geitefjos: 3.2, epletre: 4.4, bikube: 2.9, sauefjos: 3.2, paibakeri: 4.2, forkvern: 3.6, bakeri: 4.2, meieri: 4.2, fjos: 4.6, sukkerverk: 4.8, popkorn: 4.0, kjokken: 4.4};
+const MODELL = {blabaerbusk: lagBlabaerbusk, gavepapirmaskin: lagGavepapirmaskin, gavemaskin: lagGavemaskin, juletre: () => lagJuletre(treTrinn(), treStjerne()), julekalender: lagJulekalender, festbord: lagFestbord, forkvern: lagForkvern, bakeri: lagBakeri, meieri: lagMeieri, fjos: lagFjos, sukkerverk: lagSukkerverk, popkorn: lagPopkorn, kjokken: lagKjokken, grisebinge: () => lagGrisebinge(false), geitefjos: () => lagGrisebinge('geit'), epletre: lagEpletre, bikube: lagBikube, sauefjos: () => lagGrisebinge(true), paibakeri: lagPaibakeri, vevstol: lagVevstol}, HOYDE = {blabaerbusk: 2.4, julekalender: 4.3, gavepapirmaskin: 3.4, gavemaskin: 3.6, juletre: 5.2, vevstol: 3.9, festbord: 2.9, grisebinge: 3.2, geitefjos: 3.2, epletre: 4.4, bikube: 2.9, sauefjos: 3.2, paibakeri: 4.2, forkvern: 3.6, bakeri: 4.2, meieri: 4.2, fjos: 4.6, sukkerverk: 4.8, popkorn: 4.0, kjokken: 4.4};
 // Kyrne på beitet ved fjøset (0.9.8). Beitet følger fjøset når det flyttes eller snus.
 // 0.13.0: kyr og griser bruker samme kode. Beitet/bingen følger bygget når det flyttes eller snus
 const DYRHUS = {
@@ -859,26 +859,54 @@ function synkGaver() {
 }
 /* ---------- 0.38.0 Julekalenderen (Even 20.11). Innholdet er forslag ---------- */
 const LUKE_IKON = {mynter: '🪙', gavepapir: '📜', julegave: '🎁', pepperkaker: '🍪', stjerne: '⭐'};
-function lagJulekalender() {   /* et rødt treskap med 24 små luker og en kule på toppen */
-  const g = new THREE.Group(), rod = fm(0xc81f2a, 0.5), gull = fm(0xffc93c, 0.35);
-  [-0.95, 0.95].forEach(x => mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.0, 8), MAT.brunPlank, x, 0.5, 0, g));
-  mesh(avrundetBoks(2.3, 1.9, 0.3, 0.08, 2), rod, 0, 1.85, 0, g);
-  const sh = new THREE.Shape(); sh.moveTo(-1.3, 0); sh.lineTo(1.3, 0); sh.lineTo(0, 0.55); sh.lineTo(-1.3, 0);
-  const tg = new THREE.ExtrudeGeometry(sh, {depth: 0.36, bevelEnabled: false}); tg.translate(0, 0, -0.18); mesh(tg, fm(0xffffff, 0.9), 0, 2.8, 0, g);
-  const apnet = (s && s.kal && s.kal.apnet) || [];
-  for (let i = 0; i < 24; i++) { const kol = i % 6, rad = Math.floor(i / 6), x = -0.85 + kol * 0.34, y = 2.55 - rad * 0.4;
-    mesh(new THREE.BoxGeometry(0.26, 0.3, 0.04), apnet.includes(i + 1) ? fm(0x3a2418, 0.9) : [fm(0xfff6e3, 0.7), fm(0xffd23f, 0.5), fm(0x4caf50, 0.6)][i % 3], x, y, 0.17, g); }
-  mesh(new THREE.SphereGeometry(0.14, 10, 8), gull, 0, 3.42, 0, g);
-  const treff = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.4, 1.0), new THREE.MeshBasicMaterial({visible: false})); treff.position.y = 1.7; g.add(treff);
+const lukeTexC = new Map();
+function lukeTex(n, bg, fg, klar) {   /* 0.43.0: tall og gullkant på hver luke */
+  const k = n + bg + fg + klar; if (lukeTexC.has(k)) return lukeTexC.get(k);
+  const c = document.createElement('canvas'); c.width = 64; c.height = 80; const x = c.getContext('2d');
+  x.fillStyle = bg; x.fillRect(0, 0, 64, 80); x.strokeStyle = '#ffc93c'; x.lineWidth = 4; x.strokeRect(5, 5, 54, 70);
+  x.strokeStyle = 'rgba(0,0,0,0.18)'; x.lineWidth = 2; x.strokeRect(12, 12, 40, 56);
+  if (klar) { x.fillStyle = 'rgba(255,230,120,0.55)'; x.beginPath(); x.arc(32, 40, 24, 0, 7); x.fill(); }
+  x.fillStyle = fg; x.font = '700 34px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), 32, 42);
+  x.fillStyle = '#ffc93c'; x.beginPath(); x.arc(52, 40, 3.2, 0, 7); x.fill();
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; lukeTexC.set(k, t); return t; }
+function stjerneForm(r1, r2) { const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? r2 : r1, a = Math.PI / 2 + i * Math.PI / 5; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); } return sh; }
+function kalKlare() { const t = naa(), l = []; for (let d = 1; d <= 24; d++) if (L.kanAapneLuke(s, d, t) === null) l.push(d); return l; }
+function lagJulekalender() {   /* 0.43.0 (Even 2.12: «en ordentlig en»): et lite julehus med snø på taket, gullstjerne og 24 luker med tall som åpner seg */
+  const g = new THREE.Group(), rod = fm(0xb3161f, 0.45), mork = fm(0x6e0d12, 0.6), gull = fm(0xffc93c, 0.3), sno = fm(0xffffff, 0.9), tre = MAT.brunPlank;
+  mesh(avrundetBoks(2.5, 0.22, 1.2, 0.08, 2), sno, 0, 0.11, 0, g);
+  [-1.0, 1.0].forEach(x => { mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.9, 10), tre, x, 0.62, 0, g);
+    const lykt = new THREE.Group(); lykt.position.set(x * 0.72, 0.4, 0.38); g.add(lykt);   /* små lykter på sidene */
+    mesh(new THREE.BoxGeometry(0.2, 0.26, 0.2), std({color: SRGB(0xffe08a), emissive: SRGB(0xffb43c), emissiveIntensity: 0.9, roughness: 0.4}), 0, 0, 0, lykt);
+    mesh(new THREE.BoxGeometry(0.26, 0.05, 0.26), mork, 0, 0.155, 0, lykt); mesh(new THREE.BoxGeometry(0.26, 0.05, 0.26), mork, 0, -0.155, 0, lykt); });
+  mesh(avrundetBoks(2.3, 2.0, 0.42, 0.06, 2), rod, 0, 2.0, 0, g);
+  mesh(new THREE.BoxGeometry(2.04, 1.68, 0.06), mork, 0, 2.0, 0.19, g);   /* mørk bakvegg bak lukene */
+  [[0, 2.96, 2.34, 0.06], [0, 1.04, 2.34, 0.06]].forEach(([x, y, w, h]) => mesh(new THREE.BoxGeometry(w, h, 0.46), gull, x, y, 0, g));
+  [-1.15, 1.15].forEach(x => mesh(new THREE.BoxGeometry(0.06, 1.98, 0.46), gull, x, 2.0, 0, g));
+  const tak = new THREE.Shape(); tak.moveTo(-1.32, 0); tak.lineTo(1.32, 0); tak.lineTo(0, 0.62); tak.lineTo(-1.32, 0);
+  const tg = new THREE.ExtrudeGeometry(tak, {depth: 0.56, bevelEnabled: false}); tg.translate(0, 0, -0.28); mesh(tg, rod, 0, 2.99, 0, g);
+  const sg = new THREE.ExtrudeGeometry(tak, {depth: 0.62, bevelEnabled: false}); sg.translate(0, 0, -0.31); const sm = mesh(sg, sno, 0, 3.05, 0, g); sm.scale.set(1.02, 0.55, 1);   /* snø på taket */
+  const st = new THREE.ExtrudeGeometry(stjerneForm(0.26, 0.11), {depth: 0.08, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1}); st.translate(0, 0, -0.04);
+  mesh(st, std({color: SRGB(0xffd23f), emissive: SRGB(0xffa000), emissiveIntensity: 0.55, roughness: 0.3}), 0, 3.84, 0, g);
+  const apnet = (s && s.kal && s.kal.apnet) || [], klare = s && s.kal ? kalKlare() : [];
+  const FARGE = [['#c81f2a', '#fff6e3'], ['#2e7d32', '#fff6e3'], ['#fff6e3', '#b3161f']], inni = fm(0x2a1510, 0.9);
+  const premieM = std({color: SRGB(0xffd23f), emissive: SRGB(0xffb000), emissiveIntensity: 0.6, roughness: 0.35});
+  for (let i = 0; i < 24; i++) { const d = i + 1, kol = i % 6, rad = Math.floor(i / 6), x = -0.85 + kol * 0.34, y = 2.6 - rad * 0.4;
+    const [bg, fg] = FARGE[(kol + rad) % 3], kl = klare.includes(d), sidem = fm(0x8a5a2b, 0.7);
+    const front = std({map: lukeTex(d, bg, fg, kl), roughness: 0.55, emissive: kl ? SRGB(0xffc93c) : SRGB(0x000000), emissiveIntensity: kl ? 0.25 : 0});
+    const hengsel = new THREE.Group(); hengsel.position.set(x - 0.14, y, 0.235); g.add(hengsel);
+    const dor = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.035), [sidem, sidem, sidem, sidem, front, sidem]); dor.position.x = 0.14; hengsel.add(dor);
+    if (apnet.includes(d)) { hengsel.rotation.y = -1.75; mesh(new THREE.BoxGeometry(0.24, 0.3, 0.02), inni, x, y, 0.215, g);
+      mesh(d === 24 ? new THREE.ExtrudeGeometry(stjerneForm(0.1, 0.045), {depth: 0.03, bevelEnabled: false}) : new THREE.SphereGeometry(0.06, 10, 8), premieM, x, y - (d === 24 ? 0 : 0.03), 0.24, g); } }
+  const treff = new THREE.Mesh(new THREE.BoxGeometry(2.6, 4.0, 1.2), new THREE.MeshBasicMaterial({visible: false})); treff.position.y = 2.0; g.add(treff);
   return g; }
-function visKalender(u) {
-  aapneHandling(u, '📅 Julekalenderen', () => { const t = naa();
-    let p = '<p>Én luke hver dag fram til julaften. Har du gått glipp av en dag, kan du åpne den senere. I luke 24 ligger det noe ekstra fint. ⭐</p><div class="kal">';
-    for (let d = 1; d <= 24; d++) { const g = L.kanAapneLuke(s, d, t), L2 = D.kal.luker[d - 1];
-      p += g === 'apnet' ? `<button class="luke apnet" type="button" disabled aria-label="Luke ${d} er åpnet">${d}<small>${LUKE_IKON[L2[0]] || ikon(L2[0])}</small></button>`
-        : g ? `<button class="luke" type="button" disabled aria-label="Luke ${d} kan åpnes ${d}. desember">${d}<small>🔒</small></button>`
-        : `<button class="luke klar" type="button" data-g="luke" data-v="${d}" aria-label="Åpne luke ${d}">${d}</button>`; }
-    return p + '</div><div class="knapper"><button class="knapp lys" data-g="flytt">✋ Flytt</button></div>'; });
+function visKalender(u) {   /* 0.43.0: kalenderen ser ut som julehuset, og luka svinger opp når du åpner den */
+  aapneHandling(u, '📅 Julekalenderen', () => { const t = naa(), apnet = s.kal.apnet.length;
+    let p = `<p>Én luke hver dag fram til julaften. Har du gått glipp av en dag, kan du åpne den senere. I luke 24 ligger det noe ekstra fint. ⭐</p><div class="kalTavle"><div class="kalTopp">⭐ ${apnet} av 24 åpnet</div><div class="kal">`;
+    for (let d = 1; d <= 24; d++) { const g = L.kanAapneLuke(s, d, t), L2 = D.kal.luker[d - 1], f = 'f' + ((d - 1) % 6 + Math.floor((d - 1) / 6)) % 3;
+      p += g === 'apnet' ? `<button class="luke apnet" type="button" disabled aria-label="Luke ${d} er åpnet"><b>${d}</b><small>${LUKE_IKON[L2[0]] || ikon(L2[0])}</small></button>`
+        : g ? `<button class="luke ${f}" type="button" disabled aria-label="Luke ${d} kan åpnes ${d}. desember"><b>${d}</b></button>`
+        : `<button class="luke ${f} klar" type="button" data-g="luke" data-v="${d}" aria-label="Åpne luke ${d}"><b>${d}</b><i aria-hidden="true">✨</i></button>`; }
+    return p + '</div></div><div class="knapper"><button class="knapp lys" data-g="flytt">✋ Flytt</button></div>'; });
 }
 function lukeTekst(r) { return r.type === 'stjerne' ? `⭐ Gullstjernen til toppen av juletreet, og ${r.mynter} 🪙!` : r.type === 'mynter' ? `${r.mynter} 🪙` : r.type === 'pepperkaker' ? `${r.antall} 🍪 pepperkaker` : `${r.antall} ${ikon(r.vare)} ${(D.varer[r.vare].flertall || navn(r.vare).toLowerCase())}`; }
 
@@ -1881,6 +1909,7 @@ $('handlingInnhold').addEventListener('click', e => {
   if (g === 'mat') { mat(u); tegnPaaNytt(); return; }
   if (g === 'hent') { hent(u.id); tegnPaaNytt(); return; }
   if (g === 'lag') { const v = k.dataset.v; const r = L.produser(s, u.id, v, t, D.oppskrifter[v].pakk ? pakkValg : undefined); if (r.ok) { flyt(ikon(v) + ' ⏳' + (r.pakket ? ' ' + ikon(r.pakket) : ''), midtAv(u, 3)); robotJobb(u); gi(null); } tegnPaaNytt(); return; }
+  if (g === 'luke' && !k.dataset.snu && !matchMedia('(prefers-reduced-motion: reduce)').matches) { k.dataset.snu = '1'; k.classList.add('aapner'); k.disabled = true; const v = k.dataset.v; setTimeout(() => { const b = $('handlingInnhold').querySelector(`[data-g="luke"][data-v="${v}"]`); if (!b || aktivTing !== u || pauset) return; b.dataset.snu = '1'; b.disabled = false; b.click(); }, 450); return; }   /* 0.43.0: luka svinger opp før premien kommer */
   if (g === 'luke') { const r = L.aapneLuke(s, +k.dataset.v, t); if (r.ok) { flyt('📅 ' + lukeTekst(r), midtAv(u, 3)); lagre(); if (r.type === 'stjerne' || r.premier.length) plasserAlt(); else { const kt = ting.get('julekalender'); if (kt) { kt.modell = null; plasserAlt(); } } synk(true);
       melding(r.type === 'stjerne' ? '⭐ Luke 24: ' + lukeTekst(r) : r.premier.length ? '🎉 Ny premie: ' + r.premier.map(x => x.tekst).join(' · ') + '!' : `📅 Luke ${r.dag}: ${lukeTekst(r)}`, r.type === 'stjerne' ? 5200 : 3000); } tegnPaaNytt(); return; }
   if (g === 'pakkBytt') { const l = L.pakkbare(s); pakkValg = l[(l.indexOf(pakkValg) + 1) % l.length] || null; tegnPaaNytt(); return; }
