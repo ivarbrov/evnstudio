@@ -114,7 +114,7 @@
   @media (max-height: 500px) { #meny .vansk-info { display: none; } #meny .vansk button { min-height: 44px; } }
   /* Lave skjermer (liggende mobil): styringen står i pausen og nederst på skjermen, så den skjules her for at Start alltid skal synes */
   @media (max-height: 430px) { #meny #menyStyring, #meny .vansk-tittel { display: none; } #meny .boks { gap: 5px; padding: 8px 16px; } #meny h1 { font-size: 20px; }
-    #meny .start { padding: 8px; font-size: 20px; } #meny .evn-tilbake { padding: 4px 0; min-height: 44px; display: flex; align-items: center; justify-content: center; } }
+    #meny .start { padding: 8px; min-height: 48px; font-size: 20px; } #meny .evn-tilbake { padding: 4px 0; min-height: 44px; display: flex; align-items: center; justify-content: center; } }
   /* EVN Studio-maskoten på startkortet (bare Era Defenders): står til venstre for målet og styringen,
      aldri over tittel eller Start-knapp. Vises ikke på «Du ble slått ut»-skjermen eller i liggende mobil. */
   #meny .meny-intro { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: left; }
@@ -1016,7 +1016,7 @@ function hentLagring() {
     h.tarnLiv = Array.isArray(h.tarnLiv) && h.tarnLiv.length === 4 ? h.tarnLiv.map(v => tall(v, 0, 0)) : [0, 0, 0, 0];
     h.basenavn = typeof h.basenavn === 'string' ? h.basenavn : '';
     if (!VERDENER[h.verden]) h.verden = 1;
-    if (!VANSKELIGHET[h.vansk]) h.vansk = 'lett';
+    if (!Object.prototype.hasOwnProperty.call(VANSKELIGHET, h.vansk)) h.vansk = 'lett';
     // Seieren gjelder siste spillbare planet. Kommer det nye planeter, er sluttkampen ikke vunnet ennå (0.1.0 hadde bare Merkur).
     if (h.seiret && h.seiretPa !== SISTE_VERDEN) { h.seiret = false; h.alleKlart = false; }
     if (!h.hoyesteVerden) h.hoyesteVerden = (h.alleKlart || h.seiret) ? SISTE_VERDEN : h.verden; // lagringer fra før tidsreisen
@@ -3628,6 +3628,5 @@ helt = hentLagring(); // fortsett lagret spill hvis det finnes
 nyttSpill();
 lokke();
 </script>
-<!-- Anonym statistikk på evnstudio.no (gjør ingenting andre steder) -->
 </body>
 </html>
