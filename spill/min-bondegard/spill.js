@@ -797,6 +797,7 @@ function plasserAlt() {
     if (s.plasser.oppd && !ot.plassert && !erLedig(ot, s.plasser.oppd.x, s.plasser.oppd.z, s.plasser.oppd.r || 0)) delete s.plasser.oppd;
     const po = s.plasser.oppd || (() => { const p = finnLedigPlass(ot, ...STANDARD.oppd) || STANDARD.oppd; return (s.plasser.oppd = {x: p[0], z: p[1], r: 0}); })();
     plasser(ot, po.x, po.z, po.r || 0); }
+  if (window.tivoliPlasser) tivoliPlasser();   /* 0.45.0 Gaming-bilen (tivoli.js) */
   synkVarebil();
   { const h = ting.get('honsehus'), ph = s.plasser.honsehus; if (h && ph && (ph.x !== h.x || ph.z !== h.z)) { plasser(h, ph.x, ph.z, 0); flyttHoner(h); } }
   s.plasser.std = {x: 5, z: 0, r: 0};
@@ -1942,6 +1943,7 @@ $('handlingInnhold').addEventListener('click', e => {
   if (g === 'mat') { mat(u); tegnPaaNytt(); return; }
   if (g === 'hent') { hent(u.id); tegnPaaNytt(); return; }
   if (g === 'lag') { const v = k.dataset.v; const r = L.produser(s, u.id, v, t, D.oppskrifter[v].pakk ? pakkValg : undefined); if (r.ok) { flyt(ikon(v) + ' ⏳' + (r.pakket ? ' ' + ikon(r.pakket) : ''), midtAv(u, 3)); robotJobb(u); gi(null); } tegnPaaNytt(); return; }
+  if (window.tivoliKnapp && tivoliKnapp(g, k, u, t)) return;
   if (g === 'oppdHent') { if (t < (window.oppdSperre || 0)) return; window.oppdSperre = t + 600; const r = L.hentOppdrag(s, +k.dataset.v, t); if (r.ok) { melding(`🎯 Oppdrag klart! +${r.mynter} 🪙 og +${r.xp} XP`, 3000); const ot = ting.get('oppd'); gi({xp: r.xp, nye: r.nye}, ot ? midtAv(ot, 3) : null); } tegnPaaNytt(); return; }
   if (g === 'oppdBytt') { if (t < (window.oppdSperre || 0)) return; window.oppdSperre = t + 600; if (L.byttOppdrag(s, +k.dataset.v).ok) { lagre(); melding('🔄 Nytt oppdrag på tavla', 2000); } tegnPaaNytt(); return; }
   if (g === 'luke' && !k.dataset.snu && !matchMedia('(prefers-reduced-motion: reduce)').matches) { k.dataset.snu = '1'; k.classList.add('aapner'); k.disabled = true; const v = k.dataset.v; setTimeout(() => { const b = $('handlingInnhold').querySelector(`[data-g="luke"][data-v="${v}"]`); if (!b || aktivTing !== u || pauset) return; b.dataset.snu = '1'; b.disabled = false; b.click(); }, 450); return; }   /* 0.43.0: luka svinger opp før premien kommer */
@@ -2096,7 +2098,7 @@ function oppdaterFlytt() { const {u} = flytt; u.gruppe.position.set(flytt.x, 0, 
 function sluttFlytt(behold) {
   const {u} = flytt;
   if (behold && flytt.ok) { plasser(u, flytt.x, flytt.z, flytt.r);
-    if (u.type === 'aker') { const f = s.akre.find(a => a.id === u.id); f.x = u.x; f.z = u.z; } else if (u.type === 'bygg') { Object.assign(s.bygg[u.id], {x: u.x, z: u.z, r: u.r}); if (DYRHUS[u.id]) synkKyr(); } else if (u.type === 'silo') s.plasser.silo = {x: u.x, z: u.z, r: u.r}; else if (u.type === 'oppd') s.plasser.oppd = {x: u.x, z: u.z, r: u.r}; else if (u.type === 'hundehus') s.plasser.hundehus = {x: u.x, z: u.z, r: u.r}; else if (u.type === 'honsehus') { s.plasser.honsehus = {x: u.x, z: u.z, r: 0}; flyttHoner(u); } else if (u.type === 'pynt') s.gaver.pynt[u.pid] = {x: u.x, z: u.z, r: u.r}; else if (u.type === 'kpynt') Object.assign(u.e, {x: u.x, z: u.z, r: u.r});
+    if (u.type === 'aker') { const f = s.akre.find(a => a.id === u.id); f.x = u.x; f.z = u.z; } else if (u.type === 'bygg') { Object.assign(s.bygg[u.id], {x: u.x, z: u.z, r: u.r}); if (DYRHUS[u.id]) synkKyr(); } else if (u.type === 'silo') s.plasser.silo = {x: u.x, z: u.z, r: u.r}; else if (u.type === 'oppd') s.plasser.oppd = {x: u.x, z: u.z, r: u.r}; else if (u.type === 'gamebil') s.plasser.gamebil = {x: u.x, z: u.z, r: u.r}; else if (u.type === 'hundehus') s.plasser.hundehus = {x: u.x, z: u.z, r: u.r}; else if (u.type === 'honsehus') { s.plasser.honsehus = {x: u.x, z: u.z, r: 0}; flyttHoner(u); } else if (u.type === 'pynt') s.gaver.pynt[u.pid] = {x: u.x, z: u.z, r: u.r}; else if (u.type === 'kpynt') Object.assign(u.e, {x: u.x, z: u.z, r: u.r});
     lagre(); robotJobb(u); melding('Flyttet! ✋'); }
   else plasser(u, flytt.x0, flytt.z0, flytt.r0);
   flytt = null; fotMesh.visible = false; $('flyttLinje').classList.remove('vis');
@@ -2142,11 +2144,12 @@ function bruk(u) {
   else if (u.type === 'gave') visGave();
   else if (u.type === 'post') visBrev();
   else if (u.type === 'oppd') visOppdrag();
+  else if (u.type === 'gamebil') visGamebil();
   else if (u.type === 'pynt') visPynt(u);
   else if (u.type === 'kpynt') visKjopPynt(u);
 }
 window.spillTrykk = (o, t, ray) => {
-  if (!startet || pauset || undertrykkTrykk || draModus) return true;   /* et drag håndteres i sluttDra */
+  if (!startet || pauset || undertrykkTrykk || draModus || (window.tivoliAktiv && tivoliAktiv())) return true;   /* et drag håndteres i sluttDra. 0.45.0: ikke mens du er på Tivoliet */
   if (flytt) { flyttTil(ray); return true; }
   if (o && o.userData.katt) { kundeTrykk(); return true; }
   if (o && brygge && o === brygge.gruppe) { kameraMaal = brygge.gruppe.position.clone(); visBrygge(); return true; }
