@@ -370,6 +370,19 @@ function lagTavle() {
   const treff = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.6, 1), new THREE.MeshBasicMaterial({visible: false})); treff.position.y = 1.3; g.add(treff);
   return g;
 }
+/* 0.44.0 Oppdragstavla (Even 7.12): en grønn tavle med tre lapper og en blink på toppen */
+function lagOppdTavle() {
+  const g = new THREE.Group(), gron = fm(0x2e7d32, 0.7), gull = fm(0xffc93c, 0.35), hvit = fm(0xffffff, 0.8), rod = fm(0xd8372e, 0.5);
+  [-0.8, 0.8].forEach(x => mesh(avrundetBoks(0.14, 2.3, 0.14, 0.03, 1), MAT.brunPlank, x, 1.15, 0, g));
+  mesh(avrundetBoks(2.0, 1.35, 0.12, 0.04, 1), gull, 0, 1.5, 0, g); mesh(new THREE.BoxGeometry(1.84, 1.2, 0.04), gron, 0, 1.5, 0.05, g);
+  [[-0.55, 0xfff6e3], [0, 0xfff3c4], [0.55, 0xe3f2fd]].forEach(([x, f], i) => { const l = mesh(new THREE.BoxGeometry(0.46, 0.8, 0.02), fm(f, 0.85), x, 1.48, 0.08, g); l.rotation.z = (i - 1) * 0.05;
+    mesh(new THREE.BoxGeometry(0.12, 0.12, 0.02), fm(0x6aa84f, 0.6), x - 0.12, 1.72, 0.095, g); [1.72, 1.5, 1.28].forEach(y => mesh(new THREE.BoxGeometry(0.22, 0.035, 0.02), fm(0x9e9e9e, 0.8), x + 0.06, y, 0.095, g)); });
+  const blink = new THREE.Group(); blink.position.set(0, 2.62, 0); g.add(blink);   /* blinken på toppen */
+  [[0.42, rod], [0.32, hvit], [0.22, rod], [0.12, hvit], [0.05, rod]].forEach(([r, m], i) => { const c = mesh(new THREE.CylinderGeometry(r, r, 0.05, 28), m, 0, 0, 0.02 + i * 0.012, blink); c.rotation.x = Math.PI / 2; });
+  mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 6), MAT.brunPlank, 0, 2.3, -0.03, g);
+  const treff = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.1, 1), new THREE.MeshBasicMaterial({visible: false})); treff.position.y = 1.5; g.add(treff);
+  return g;
+}
 let bil = null; const bilKo = {n: 0, fase: 0, t: 0}, BIL_Z = VEI_Z + 1.0;   /* 0.15.5: litt lenger ut, så varebilen ikke kjører gjennom bilen til Blomst */   /* lastebilen holder ytre felt, kundene kjører innerst mot gården */
 function lagLastebil(skinn) {
   if (skinn === 'jul') { const g = lagSlede(); g.userData.skinn = 'jul'; g.visible = false; scene.add(g); return g; }   /* 0.37.0 Julesleden */
@@ -700,12 +713,12 @@ function oppdaterKunde(dt, t) {
 /* ======================= Ting på gården ======================= */
 // Alt spilleren kan trykke på. Åkre, forkvern, bakeri og silo kan flyttes. Låven, hønsehuset, beitet og markedsbua står fast i denne versjonen.
 const ting = new Map();
-const FOT = {blabaerbusk: [2.2, 2.2], julekalender: [2.4, 1.4], gavepapirmaskin: [2.6, 2.4], gavemaskin: [2.8, 2.6], juletre: [2.6, 2.6], festbord: [2.8, 2.2], forkvern: [3.0, 2.8], bakeri: [3.8, 3.4], meieri: [3.6, 3.4], fjos: [8.2, 11.4], sukkerverk: [3.6, 3.4], popkorn: [3.0, 2.8], kjokken: [4.0, 3.8], grisebinge: [6.2, 7.4], sauefjos: [6.2, 7.4], geitefjos: [6.2, 7.4], epletre: [2.6, 2.6], bikube: [2.2, 2.2], paibakeri: [3.8, 3.4], vevstol: [3.6, 3.4], hundehus: [2.4, 2.4], silo: [3.0, 3.0], tavle: [2.2, 1.0], varebil: [2.2, 5.4]};
+const FOT = {blabaerbusk: [2.2, 2.2], julekalender: [2.4, 1.4], gavepapirmaskin: [2.6, 2.4], gavemaskin: [2.8, 2.6], juletre: [2.6, 2.6], festbord: [2.8, 2.2], forkvern: [3.0, 2.8], bakeri: [3.8, 3.4], meieri: [3.6, 3.4], fjos: [8.2, 11.4], sukkerverk: [3.6, 3.4], popkorn: [3.0, 2.8], kjokken: [4.0, 3.8], grisebinge: [6.2, 7.4], sauefjos: [6.2, 7.4], geitefjos: [6.2, 7.4], epletre: [2.6, 2.6], bikube: [2.2, 2.2], paibakeri: [3.8, 3.4], vevstol: [3.6, 3.4], hundehus: [2.4, 2.4], silo: [3.0, 3.0], tavle: [2.2, 1.0], oppd: [2.2, 1.0], varebil: [2.2, 5.4]};
 const STANDARD = {
   akre: [[1.5, 1.55], [4.95, 1.55], [8.4, 1.55], [1.5, 5.0], [4.95, 5.0], [8.4, 5.0], [1.5, 8.45], [4.95, 8.45], [8.4, 8.45], [11.85, 1.55], [11.85, 5.0], [11.85, 8.45], [15.6, 1.55], [15.6, 5.0], [15.6, 8.45]],   /* 0.22.0: åker 13–15 (nivå 13) står på Enga. Er den ikke kjøpt, finner spillet nærmeste ledige plass */
   blabaerbusk: [12.2, 12.6],   /* 0.41.0: ved epletreet og bikuben */
   gavepapirmaskin: [-6.6, 8.4], gavemaskin: [-9.8, 8.4], juletre: [-1.2, 1.4], julekalender: [-10.0, 5.0],   /* 0.37.0 Vinter i Elvedal: maskinene ved porten, treet midt på tunet */
-  festbord: [-2.2, 8.2], forkvern: [0.7, -5.4], bakeri: [-11.5, 2.5], meieri: [16.4, 7.6], fjos: [17.8, -4.5], sukkerverk: [15.6, 3.6], popkorn: [19.8, 3.4], kjokken: [20.0, 7.7], grisebinge: [-20.0, -6.0], paibakeri: [-10.5, 18.6], sauefjos: [3.5, 19.2], geitefjos: [-6.5, 24.5], epletre: [9.5, 9.5], bikube: [12.2, 9.5], vevstol: [-10.5, 26.0], hundehus: [-2.6, -2.4],   /* 0.23.0: de nye byggene foreslås på Jordet. Er det ikke kjøpt, finner spillet nærmeste ledige plass */ silo: [-0.4, -10.0], tavle: [-2.3, 4.6]   /* 0.9.7 (Ivar 12.11): siloen helt inntil låven, lenger bak */
+  festbord: [-2.2, 8.2], forkvern: [0.7, -5.4], bakeri: [-11.5, 2.5], meieri: [16.4, 7.6], fjos: [17.8, -4.5], sukkerverk: [15.6, 3.6], popkorn: [19.8, 3.4], kjokken: [20.0, 7.7], grisebinge: [-20.0, -6.0], paibakeri: [-10.5, 18.6], sauefjos: [3.5, 19.2], geitefjos: [-6.5, 24.5], epletre: [9.5, 9.5], bikube: [12.2, 9.5], vevstol: [-10.5, 26.0], hundehus: [-2.6, -2.4],   /* 0.23.0: de nye byggene foreslås på Jordet. Er det ikke kjøpt, finner spillet nærmeste ledige plass */ silo: [-0.4, -10.0], tavle: [-2.3, 4.6], oppd: [2.6, 4.6]   /* 0.9.7 (Ivar 12.11): siloen helt inntil låven, lenger bak */
 };
 const JORD = [-13.7, 13.5, 15.4, 22.6], JORD_X1_OST = 23.5, JORD_Z1_BAK = 29.6; const frukt = () => !!(s.omrader && s.omrader.frukthagen); const jordX1 = () => s.omrader && s.omrader.ostjordet ? JORD_X1_OST : JORD[1], jordZ1 = () => s.omrader && s.omrader.bakjordet ? JORD_Z1_BAK : JORD[3];   /* 0.22.0: Bakjordet gjør Jordet dypere. Sammen med Østjordet blir det en L */   /* 0.20.0: Østjordet gjør Jordet bredere mot øst */   /* 0.17.0: der ting kan stå på Jordet: x0, x1, z0, z1 */
 const GARD = {x0: -15.55, x1: 13.6, z0: -11.55, z1: 10.2}, GARD_X1 = 13.6, GARD_X1_ENGA = 22.0, GARD_X0 = -15.55, GARD_X0_SKOG = -24.0, SKOG_Z1 = -1.0;   /* 0.13.0: Skogkanten gjør gården bredere mot vest bak låven (bare der z < -1, så Rebus' lysning er fri) */   /* 0.9.8: gården blir bredere når Enga er kjøpt */
@@ -778,6 +791,12 @@ function plasserAlt() {
     if (s.plasser.tavle && !ting.get('tavle').plassert && !erLedig(tv, s.plasser.tavle.x, s.plasser.tavle.z, 0)) delete s.plasser.tavle;   /* en lagret plass utenfor gården eller oppå noe brukes ikke (QA 10.11) */
     const pt = s.plasser.tavle || (() => { const p = finnLedigPlass(tv, ...STANDARD.tavle) || STANDARD.tavle; return (s.plasser.tavle = {x: p[0], z: p[1], r: 0}); })();
     plasser(tv, pt.x, pt.z, 0); }
+  // 0.44.0 Oppdragstavla kommer på nivå 3. Den kan flyttes, og plassen lagres i s.plasser.oppd
+  if (s.nivaa >= D.oppdrag.nivaa) { let ot = ting.get('oppd');
+    if (!ot) { const g = lagOppdTavle(); scene.add(g); eierAv(g); klikkbar(g); ot = {type: 'oppd', id: 'oppd', gruppe: g, fot: FOT.oppd, hoyde: 3.4}; ot.ikon = lagIkon(ot.hoyde); g.add(ot.ikon); ting.set('oppd', ot); }
+    if (s.plasser.oppd && !ot.plassert && !erLedig(ot, s.plasser.oppd.x, s.plasser.oppd.z, s.plasser.oppd.r || 0)) delete s.plasser.oppd;
+    const po = s.plasser.oppd || (() => { const p = finnLedigPlass(ot, ...STANDARD.oppd) || STANDARD.oppd; return (s.plasser.oppd = {x: p[0], z: p[1], r: 0}); })();
+    plasser(ot, po.x, po.z, po.r || 0); }
   synkVarebil();
   { const h = ting.get('honsehus'), ph = s.plasser.honsehus; if (h && ph && (ph.x !== h.x || ph.z !== h.z)) { plasser(h, ph.x, ph.z, 0); flyttHoner(h); } }
   s.plasser.std = {x: 5, z: 0, r: 0};
@@ -1053,6 +1072,18 @@ function synkPost() {
   if (!postT && paa) { const g = lagPostkasse(); scene.add(g); eierAv(g); klikkbar(g); postT = {type: 'post', id: 'post', gruppe: g, hoyde: 1.9, fot: [1.0, 1.0]}; postT.ikon = lagIkon(postT.hoyde); g.add(postT.ikon); ting.set('post', postT); }
   if (postT && paa) { postT.plassert = false; const p = finnLedigPlass(postT, ...POST_PLASS) || POST_PLASS; plasser(postT, p[0], p[1], 0); }   /* 0.37.0: postkassa finner en ledig plass, så maskinene ikke står oppå den */
   if (postT) { postT.gruppe.visible = paa; if (!paa) postT.plassert = false; settIkon(postT.ikon, paa && !admLager().brevLest ? '💌' : null); }
+}
+function oppdTekst(o) { const T = D.oppdrag.typer[o.type], n = o.maal;
+  if (o.type === 'lag') return `${ikon(o.vare)} Lag ${n} ${(n === 1 ? navn(o.vare) : (D.info(o.vare).flertall || navn(o.vare))).toLowerCase()}`;
+  if (o.type === 'egg') return `${T.ikon} Samle ${n} egg`;
+  return `${T.ikon} ${T.tekst} ${n} ${n === 1 ? 'gang' : 'ganger'}`; }
+function visOppdrag() {   /* 0.44.0 Oppdragstavla (Even 7.12) */
+  aapneHandling(ting.get('oppd'), '🎯 Oppdragstavla', () => { let p = '<p>Klar et oppdrag og hent premien. Det er ingen tidsfrist. Liker du ikke et oppdrag, kan du bytte det gratis.</p>';
+    s.oppd.liste.forEach((o, i) => { const f = L.oppdFremdrift(s, i), klar = f >= o.maal, pst = Math.round(f / o.maal * 100);
+      p += `<div class="oppd${klar ? ' klar' : ''}"><b>${oppdTekst(o)}</b><div class="oppdStolpe" role="progressbar" aria-valuemin="0" aria-valuemax="${o.maal}" aria-valuenow="${f}" aria-label="${f} av ${o.maal}"><i style="width:${pst}%"></i><span>${f} / ${o.maal}</span></div>
+        <div class="oppdRad"><small>Premie: ${o.mynter} 🪙 og ${o.xp} XP</small>${klar ? `<button class="knapp gronn" data-g="oppdHent" data-v="${i}">🎁 Hent premien</button>` : `<button class="knapp lys" data-g="oppdBytt" data-v="${i}">🔄 Bytt</button>`}</div></div>`; });
+    if (!s.oppd.liste.length) p += '<p>Ingen oppdrag akkurat nå.</p>';
+    return p + `<p style="font-size:15px">🏅 Oppdrag du har klart: <b>${s.oppd.ferdig}</b></p><div class="knapper"><button class="knapp lys" data-g="flytt">✋ Flytt</button></div>`; });
 }
 function visBrev() { aapneHandling(postT, '💌 Brev fra julenissen', () => BREV); if (!admLager().brevLest) { admLagre(l => { l.brevLest = true; }); synkPost(); } }
 function leverGaver(hvem) { const n = L.leverGaver(s); if (n) { melding(`🎁 ${hvem} har levert en gave! Den står ved låven.`, 3400); lagre(); synkGaver(); } }
@@ -1538,6 +1569,7 @@ function synk(alt) {
     if (D.bygg[b].dyr) { const l = s.dyr[D.bygg[b].dyr] || []; settIkon(u.ikon, l.some(d => L.dyrStatus(d, t) === 'klar') ? ikon(D.dyr[D.bygg[b].dyr].produkt) : l.some(d => d.slutt === null) ? '🍽️' : null); continue; }
     const klar = sb.ko.find(j => t >= j.slutt); settIkon(u.ikon, klar ? ikon(klar.vare) : sb.ko.length ? '⏳' : null); }
   const si = ting.get('silo'); if (si) settIkon(si.ikon, L.plass(s, 'silo') < 4 ? '⚠️' : null);
+  const ot = ting.get('oppd'); if (ot) settIkon(ot.ikon, s.oppd.liste.some((o, i) => L.oppdKlar(s, i)) ? '✅' : null);   /* 0.44.0 */
   if (varebilT && bilKo.fase === 0) settIkon(varebilT.ikon, arrNaa && s.lager[D.arr[arrNaa].vare] > 0 ? D.arr[arrNaa].ikon : null);
   synkDyrehatter(); if (arrNy && startet && !pauset) { arrNy = false; const A = D.arr[arrNaa]; if (A) melding(`${A.ikon} ${A.navn} har startet! Trykk på varebilen for å se hva du kan vinne.`, 5200); }
   const tv = ting.get('tavle'); if (tv) { const kan = s.best.liste.some((o, i) => L.kanLevere(s, i)); settIkon(tv.ikon, kan ? '🚚' : s.best.liste.some((o, i) => L.boerByttes(s, i, t)) ? '🔄' : null); $('tavleKnapp').classList.toggle('klar', kan); }
@@ -1674,6 +1706,7 @@ function nyttTekst(n) {
   (n.flereDyr || []).forEach(f => nytt.push(D.dyr[f.art].ikon + ' ' + (f.antall === 1 ? 'en ' + D.dyr[f.art].navn.toLowerCase() + ' til' : f.antall + ' ' + D.dyr[f.art].flertall.toLowerCase() + ' til')));
   if (n.akre) nytt.push('🟫 ' + n.akre + ' nye åkre');
   if (n.tavle) nytt.push('📋 bestillinger og varebil');
+  if (n.oppdrag) nytt.push('🎯 oppdragstavla');
   if (s.oppl.steg >= OPPL.length) nytt.push('🎁 en gaveeske ved låven');
   (n.omrader || []).filter(o => I_SPILLET.omrader.includes(o)).forEach(o => nytt.push('🌿 ' + D.omrader[o].navn + ' kan kjøpes'));
   let t = '+' + n.mynter + ' 🪙'; if (nytt.length) t += ' · Nytt: ' + nytt.join(', ');
@@ -1909,6 +1942,8 @@ $('handlingInnhold').addEventListener('click', e => {
   if (g === 'mat') { mat(u); tegnPaaNytt(); return; }
   if (g === 'hent') { hent(u.id); tegnPaaNytt(); return; }
   if (g === 'lag') { const v = k.dataset.v; const r = L.produser(s, u.id, v, t, D.oppskrifter[v].pakk ? pakkValg : undefined); if (r.ok) { flyt(ikon(v) + ' ⏳' + (r.pakket ? ' ' + ikon(r.pakket) : ''), midtAv(u, 3)); robotJobb(u); gi(null); } tegnPaaNytt(); return; }
+  if (g === 'oppdHent') { if (t < (window.oppdSperre || 0)) return; window.oppdSperre = t + 600; const r = L.hentOppdrag(s, +k.dataset.v, t); if (r.ok) { melding(`🎯 Oppdrag klart! +${r.mynter} 🪙 og +${r.xp} XP`, 3000); const ot = ting.get('oppd'); gi({xp: r.xp, nye: r.nye}, ot ? midtAv(ot, 3) : null); } tegnPaaNytt(); return; }
+  if (g === 'oppdBytt') { if (t < (window.oppdSperre || 0)) return; window.oppdSperre = t + 600; if (L.byttOppdrag(s, +k.dataset.v).ok) { lagre(); melding('🔄 Nytt oppdrag på tavla', 2000); } tegnPaaNytt(); return; }
   if (g === 'luke' && !k.dataset.snu && !matchMedia('(prefers-reduced-motion: reduce)').matches) { k.dataset.snu = '1'; k.classList.add('aapner'); k.disabled = true; const v = k.dataset.v; setTimeout(() => { const b = $('handlingInnhold').querySelector(`[data-g="luke"][data-v="${v}"]`); if (!b || aktivTing !== u || pauset) return; b.dataset.snu = '1'; b.disabled = false; b.click(); }, 450); return; }   /* 0.43.0: luka svinger opp før premien kommer */
   if (g === 'luke') { const r = L.aapneLuke(s, +k.dataset.v, t); if (r.ok) { flyt('📅 ' + lukeTekst(r), midtAv(u, 3)); lagre(); if (r.type === 'stjerne' || r.premier.length) plasserAlt(); else { const kt = ting.get('julekalender'); if (kt) { kt.modell = null; plasserAlt(); } } synk(true);
       melding(r.type === 'stjerne' ? '⭐ Luke 24: ' + lukeTekst(r) : r.premier.length ? '🎉 Ny premie: ' + r.premier.map(x => x.tekst).join(' · ') + '!' : `📅 Luke ${r.dag}: ${lukeTekst(r)}`, r.type === 'stjerne' ? 5200 : 3000); } tegnPaaNytt(); return; }
@@ -2061,7 +2096,7 @@ function oppdaterFlytt() { const {u} = flytt; u.gruppe.position.set(flytt.x, 0, 
 function sluttFlytt(behold) {
   const {u} = flytt;
   if (behold && flytt.ok) { plasser(u, flytt.x, flytt.z, flytt.r);
-    if (u.type === 'aker') { const f = s.akre.find(a => a.id === u.id); f.x = u.x; f.z = u.z; } else if (u.type === 'bygg') { Object.assign(s.bygg[u.id], {x: u.x, z: u.z, r: u.r}); if (DYRHUS[u.id]) synkKyr(); } else if (u.type === 'silo') s.plasser.silo = {x: u.x, z: u.z, r: u.r}; else if (u.type === 'hundehus') s.plasser.hundehus = {x: u.x, z: u.z, r: u.r}; else if (u.type === 'honsehus') { s.plasser.honsehus = {x: u.x, z: u.z, r: 0}; flyttHoner(u); } else if (u.type === 'pynt') s.gaver.pynt[u.pid] = {x: u.x, z: u.z, r: u.r}; else if (u.type === 'kpynt') Object.assign(u.e, {x: u.x, z: u.z, r: u.r});
+    if (u.type === 'aker') { const f = s.akre.find(a => a.id === u.id); f.x = u.x; f.z = u.z; } else if (u.type === 'bygg') { Object.assign(s.bygg[u.id], {x: u.x, z: u.z, r: u.r}); if (DYRHUS[u.id]) synkKyr(); } else if (u.type === 'silo') s.plasser.silo = {x: u.x, z: u.z, r: u.r}; else if (u.type === 'oppd') s.plasser.oppd = {x: u.x, z: u.z, r: u.r}; else if (u.type === 'hundehus') s.plasser.hundehus = {x: u.x, z: u.z, r: u.r}; else if (u.type === 'honsehus') { s.plasser.honsehus = {x: u.x, z: u.z, r: 0}; flyttHoner(u); } else if (u.type === 'pynt') s.gaver.pynt[u.pid] = {x: u.x, z: u.z, r: u.r}; else if (u.type === 'kpynt') Object.assign(u.e, {x: u.x, z: u.z, r: u.r});
     lagre(); robotJobb(u); melding('Flyttet! ✋'); }
   else plasser(u, flytt.x0, flytt.z0, flytt.r0);
   flytt = null; fotMesh.visible = false; $('flyttLinje').classList.remove('vis');
@@ -2106,6 +2141,7 @@ function bruk(u) {
   else if (u.type === 'varebil') melding(`🚚 Dette er varebilen din. Fra nivå ${D.bestillinger.nivaa} kjører den ut med bestillingene.`, 3200);
   else if (u.type === 'gave') visGave();
   else if (u.type === 'post') visBrev();
+  else if (u.type === 'oppd') visOppdrag();
   else if (u.type === 'pynt') visPynt(u);
   else if (u.type === 'kpynt') visKjopPynt(u);
 }

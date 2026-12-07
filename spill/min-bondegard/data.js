@@ -36,28 +36,28 @@
       eple:     { navn: 'Eple',     ikon: '🍎', verdi: 14, flertall: 'epler' },
       honning:  { navn: 'Honning',  ikon: '🍯', verdi: 30 },
       blabaer:  { navn: 'Blåbær',   ikon: '🫐', verdi: 9, flertall: 'blåbær' },   // 0.41.0: blåbærbusken på nivå 24
-      eplepai:  { navn: 'Eplepai',  ikon: '🍎🥧' },
+      eplepai:  { navn: 'Eplepai',  ikon: '🍎🥧', flertall: 'eplepaier' },
       syltetoy: { navn: 'Blåbærsyltetøy', ikon: '🫐🫙' },
-      honningkake: { navn: 'Honningkake', ikon: '🍯🍰' },
+      honningkake: { navn: 'Honningkake', ikon: '🍯🍰', flertall: 'honningkaker' },
       ull:      { navn: 'Ull',      ikon: '🧶', verdi: 32 },
-      gulrotpai: { navn: 'Gulrotpai', ikon: '🥧' },
-      kremkake:  { navn: 'Kremkake',  ikon: '🍰' },
+      gulrotpai: { navn: 'Gulrotpai', ikon: '🥧', flertall: 'gulrotpaier' },
+      kremkake:  { navn: 'Kremkake',  ikon: '🍰', flertall: 'kremkaker' },
       abbor:     { navn: 'Abbor',     ikon: '🐟', verdi: 10, fisk: true },   // 0.27.0: fisk fra brygga. Verdiene er godkjent av Ivar 21.11
       orret:     { navn: 'Ørret',     ikon: '🐠', verdi: 18, fisk: true },
       gjedde:    { navn: 'Gjedde',    ikon: '🐡', verdi: 30, fisk: true },
-      lue:       { navn: 'Lue',       ikon: '🧢' },
-      genser:    { navn: 'Genser',    ikon: '🧥' },
+      lue:       { navn: 'Lue',       ikon: '🧢', flertall: 'luer' },
+      genser:    { navn: 'Genser',    ikon: '🧥', flertall: 'gensere' },
       gresskarbrod: { navn: 'Gresskarbrød', ikon: '🎃🍞' },
       brod:     { navn: 'Brød',     ikon: '🍞' },
       maisbrod: { navn: 'Maisbrød', ikon: '🥖' },
       flote:    { navn: 'Fløte',    ikon: '🍶' },
       smor:     { navn: 'Smør',     ikon: '🧈' },
-      ost:      { navn: 'Ost',      ikon: '🧀' },
+      ost:      { navn: 'Ost',      ikon: '🧀', flertall: 'oster' },
       sukker:   { navn: 'Sukker',   ikon: '🧂' },
       popkorn:  { navn: 'Popkorn',  ikon: '🍿' },
       pannekaker: { navn: 'Pannekaker', ikon: '🥞' },
       sirup:      { navn: 'Sirup',      ikon: '🍯' },
-      omelett:    { navn: 'Omelett',    ikon: '🍳' },
+      omelett:    { navn: 'Omelett',    ikon: '🍳', flertall: 'omeletter' },
       smorpopkorn: { navn: 'Smørpopkorn', ikon: '🧈🍿' },
       festhatt:   { navn: 'Festhatt', ikon: '🥳', arr: 'bursdag' },   // 0.16.0: lages til Bursdagsfesten og sendes med varebilen. Kan ikke selges eller bestilles
       bursdagskake: { navn: 'Bursdagskake', ikon: '🎂' },
@@ -137,6 +137,18 @@
     startLager: { honsefor: 6, hvete: 4 },
     nyAvlingFro: 3,                     // en ny avling gir 3 frø når den låses opp
     // Bestillinger (progresjonsplanen kap. 4 F5 og kap. 6). Tavla kommer på nivå 4. Antall bestillinger øker med nivået.
+    // 0.44.0 Oppdragstavla (Even 7.12: «oppdrag», valg 1). Tre oppdrag om gangen, ingen tidsfrist, gratis å bytte. Premien regnes ut fra målet.
+    // FORSLAG, ikke godkjent av en voksen: nivå 3, premie = verdi × mål × myntFaktor (minst 20 mynter), XP = 30 % av mynten (minst 3).
+    oppdrag: { nivaa: 3, plasser: 3, myntFaktor: 0.8, minMynter: 20, xpAndel: 0.3, minXP: 3, maksMaal: 40,
+      typer: {
+        host:   { tekst: 'Høst åkrene', ikon: '🌾', verdi: 6, maal: [4, 0.4] },
+        egg:    { tekst: 'Samle egg', ikon: '🥚', verdi: 5, maal: [3, 0.3] },
+        mat:    { tekst: 'Mat dyrene', ikon: '🍽️', verdi: 3, maal: [4, 0.4] },
+        lag:    { tekst: 'Lag', ikon: '🔨', verdi: 0, maal: [2, 0.1] },
+        lever:  { tekst: 'Send bestillinger med varebilen', ikon: '🚚', verdi: 45, maal: [2, 0.08], nivaa: 4 },
+        kunder: { tekst: 'Selg til kunder og naboer', ikon: '🤝', verdi: 30, maal: [2, 0.08], nivaa: 4 },
+        gate:   { tekst: 'Løs gåter for Rebus', ikon: '🧩', verdi: 25, maal: [1, 0.05], nivaa: 3 }
+      } },
     bestillinger: { nivaa: 4, plasser: { 4: 3, 7: 4, 10: 5, 15: 6 }, bytteForslag: 900, maksKjede: 600, myntFaktor: 1.6, xpFaktor: 0.6, xpPot: 0.85, minXP: 3 },
     // Kunder som kjører innom markedsbua (Even 11.11): ber om én vare og betaler markedspris (Ivar 11.11). Ingen straff om spilleren ikke har varen.
     kunder: { faktor: 1, pause: [70, 120], venter: 0 },   // 0.34.0 (Even 19.11): Blomst blir til hun har fått det hun vil ha. venter: 0 betyr ingen tidsfrist

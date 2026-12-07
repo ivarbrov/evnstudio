@@ -377,5 +377,21 @@ L.giXP(s, 20, T0); t('Nytt nivå gir en levert gaveeske', s.gaver.uaapnet.length
     t('Frukthagen (0.42.0): nivå 21, 6000 mynter, krever både Bakjordet og Østjordet', D.omrader.frukthagen.nivaa === 21 && L.kanKjopeOmrade(y, 'frukthagen') === 'krever' && (y.omrader.ostjordet = true) && L.kjopOmrade(y, 'frukthagen').ok && y.mynter === 14000 && L.valider(JSON.parse(JSON.stringify(y)), T0).omrader.frukthagen === true); }
   t('Nye varer har gåter', ['potet', 'blabaer', 'eplepai', 'syltetoy', 'honningkake'].every(v => !!D.gater[v]));
 }
+// 0.44.0 Oppdragstavla (Even 7.12)
+{
+  const x = L.ny(T0); t('Oppdrag: ingen før nivå 3', x.oppd.liste.length === 0);
+  L.giXP(x, 400, T0); t('Oppdrag: tre oppdrag fra nivå 3', x.nivaa >= D.oppdrag.nivaa && x.oppd.liste.length === D.oppdrag.plasser);
+  x.oppd.liste[0] = {id: 'x', type: 'host', maal: 2, start: x.stat.hostet, mynter: 30, xp: 9};
+  t('Oppdrag: kan ikke hentes før målet er nådd', !L.oppdKlar(x, 0) && !L.hentOppdrag(x, 0, T0).ok);
+  x.stat.hostet += 3; const m = x.mynter, r = L.hentOppdrag(x, 0, T0);
+  t('Oppdrag: premien gis én gang, og et nytt oppdrag tar plassen', r.ok && x.mynter === m + 30 && x.oppd.ferdig === 1 && x.oppd.liste[0].id !== 'x' && !L.oppdKlar(x, 0));
+  const id = x.oppd.liste[1].id; t('Oppdrag: bytte er gratis', L.byttOppdrag(x, 1).ok && x.oppd.liste[1].id !== id && x.mynter === m + 30);
+  const j = JSON.parse(JSON.stringify(x)); j.oppd.liste[0].mynter = 99999; j.oppd.liste[0].start = -500; j.oppd.liste[1].type = 'tull';
+  const v = L.valider(j, T0); t('Oppdrag: lagringen kan ikke gi større premie eller negativ start', v.oppd.liste.length === 3 && v.oppd.liste.every(o => o.mynter < 1000 && o.start >= 0 && D.oppdrag.typer[o.type]) && v.oppd.ferdig === 1);
+  const g = JSON.parse(JSON.stringify(x)); delete g.oppd; g.stat.hostet = 500; const v2 = L.valider(g, T0);
+  t('Oppdrag: en gammel lagring får nye oppdrag som starter fra null', v2.oppd.liste.length === 3 && v2.oppd.liste.every((o, i) => L.oppdFremdrift(v2, i) === 0));
+  const y = L.ny(T0); L.giXP(y, 3000, T0); y.bygg.bakeri.eid = true; y.lager.honsefor = 5; const f = y.stat.matet; L.mat(y, 'hone', T0);
+  t('Oppdrag: mating telles, og «lag» velger bare varer fra bygg som er kjøpt', y.stat.matet > f && L.oppdLagPool(y).length > 0 && L.oppdLagPool(y).every(v => y.bygg[D.oppskrifter[v].bygg].eid));
+}
 console.log(`Min Bondegård logikk: ${ok} ok, ${feil} feil`);
 process.exit(feil ? 1 : 0);

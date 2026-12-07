@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- EVN-SIKKERHET slutt -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Min Bondegård 0.43.0 – EVN Studio</title>
+<title>Min Bondegård 0.44.0 – EVN Studio</title>
 <link rel="stylesheet" href="../../fonter/fonter.css">
 <link rel="icon" href="../../favicon.png">
 <style>
@@ -94,6 +94,12 @@
   .knapper { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
   .knapper .knapp { flex:1 1 auto; }
   .ko { display:flex; gap:8px; margin:8px 0 2px; }
+  .oppd { background:#fff8e6; border:2px solid #e0c98a; border-radius:12px; padding:8px 10px; margin:8px 0; }   /* 0.44.0 oppdragstavla */
+  .oppd.klar { background:#e8f5e9; border-color:#4caf50; }
+  .oppdStolpe { position:relative; height:22px; background:#e6e0d0; border-radius:11px; overflow:hidden; margin:6px 0; }
+  .oppdStolpe i { position:absolute; left:0; top:0; bottom:0; background:#66bb6a; border-radius:11px; }
+  .oppdStolpe span { position:relative; display:block; text-align:center; font:700 14px/22px system-ui; color:#1b3a1d; }
+  .oppdRad { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; } .oppdRad .knapp { min-height:44px; }
   .kalTavle { background:#7a0f16; border:4px solid #ffc93c; border-radius:16px; padding:8px 10px 10px; margin:10px 0; box-shadow:inset 0 0 0 3px #b3161f; }   /* 0.43.0 julekalenderen som julehuset */
   .kalTopp { text-align:center; color:#ffe7a3; font:700 15px system-ui; margin:2px 0 8px; }
   .kal { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; perspective:600px; }
@@ -305,7 +311,7 @@
     </div>
     <button class="stor evn-start" id="startBtn" type="button">▶ Start</button>
     <a class="evn-tilbake" id="evnTilbake" href="../../" hidden>← Tilbake til EVN Studio</a>
-    <div class="evn-ver" id="versjon">Versjon 0.43.0</div>
+    <div class="evn-ver" id="versjon">Versjon 0.44.0</div>
   </div>
 </div>
 
@@ -576,7 +582,7 @@ window.EVNPause = function (cfg) {
 };
 </script>
 
-<script>window.MB_VERSJON = '0.43.0'; window.MB_MYK_VEI = true; window.MB_UTEN_BEITE = true;
+<script>window.MB_VERSJON = '0.44.0'; window.MB_MYK_VEI = true; window.MB_UTEN_BEITE = true;
 /* B3 (standarden): uten WebGL sier startkortet at 3D ikke virker, i stedet for et generelt feilkort (QA 9.11) */
 window.MB_INGEN_WEBGL = (function () { try { var c = document.createElement('canvas'); return !(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return true; } })();
 if (window.MB_INGEN_WEBGL) { var mbB = document.getElementById('startBtn'), mbP = document.createElement('p'); mbB.hidden = true; mbP.style.cssText = 'font-size:18px;font-weight:800;color:#b23a1f;margin:8px 0';
