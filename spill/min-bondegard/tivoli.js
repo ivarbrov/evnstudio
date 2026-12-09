@@ -96,10 +96,15 @@
   function lys(f, i) { return std({color: SRGB(f), emissive: SRGB(f), emissiveIntensity: i || 1, roughness: 0.4}); }
   const FARGER = [0xd8372e, 0x2e7d32, 0x1e88e5, 0xffc93c, 0x8e24aa, 0xff7043];
   const R_PLASS = 34;   // tivoliplassen
-  function tre(sc, x, z, k) { const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(k); sc.add(g);
-    mesh(new THREE.CylinderGeometry(0.25, 0.35, 2, 6), fm(0x5d4037, 0.9), 0, 1, 0, g);
-    const f = [0x2e6b30, 0x3b7d3a, 0x24572a][Math.floor(Math.random() * 3)];
-    [[0, 2.6, 1.8], [0, 3.8, 1.35], [0, 4.8, 0.85]].forEach(([, y, r]) => mesh(new THREE.ConeGeometry(r, 1.6, 7), fm(f, 0.85), 0, y, 0, g)); return g; }
+  function skog(sc, liste) {   /* 0.45.2: alle trærne som fire InstancedMesh i stedet for 440 enkeltmesher */
+    const n = liste.length, m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sk = new THREE.Vector3(), c = new THREE.Color();
+    const stamme = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.35, 2, 6), fm(0x5d4037, 0.9), n);
+    const lag = [[2.6, 1.8], [3.8, 1.35], [4.8, 0.85]].map(([y, r]) => ({y, im: new THREE.InstancedMesh(new THREE.ConeGeometry(r, 1.6, 7), std({color: 0xffffff, roughness: 0.85}), n)}));
+    liste.forEach(([x, z, k, f], i) => { sk.set(k, k, k);
+      m.compose(v.set(x, 1 * k, z), q, sk); stamme.setMatrixAt(i, m);
+      lag.forEach(l => { m.compose(v.set(x, l.y * k, z), q, sk); l.im.setMatrixAt(i, m); l.im.setColorAt(i, c.copy(SRGB(f))); }); });
+    [stamme, ...lag.map(l => l.im)].forEach(im => { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; sc.add(im); });
+  }
   function lagBakgrunn(sc) {
     // gress med flekker i flere grønnfarger, og litt bølgete terreng utenfor plassen
     const gg = new THREE.PlaneGeometry(300, 300, 90, 90); const pos = gg.attributes.position, farger = [], c = new THREE.Color();
@@ -113,7 +118,8 @@
       const f = mesh(new THREE.ConeGeometry(18 + (i % 4) * 4, h, 6), fm(0x4a3f6b, 0.95), Math.cos(a) * r, h / 2 - 2, Math.sin(a) * r, sc);
       mesh(new THREE.ConeGeometry((18 + (i % 4) * 4) * 0.33, h * 0.33, 6), fm(0xeeeaff, 0.9), Math.cos(a) * r, h - 2 - h * 0.165, Math.sin(a) * r, sc); }
     // skog i ring rundt tivoliet
-    for (let i = 0; i < 110; i++) { const a = Math.random() * Math.PI * 2, r = 52 + Math.random() * 50; if (Math.abs(a - Math.PI / 2) < 0.25 && r < 75) continue; tre(sc, Math.cos(a) * r, Math.sin(a) * r, 0.9 + Math.random() * 1.1); }
+    const trar = []; for (let i = 0; i < 110; i++) { const a = Math.random() * Math.PI * 2, r = 52 + Math.random() * 50; if (Math.abs(a - Math.PI / 2) < 0.25 && r < 75) continue; trar.push([Math.cos(a) * r, Math.sin(a) * r, 0.9 + Math.random() * 1.1, [0x2e6b30, 0x3b7d3a, 0x24572a][i % 3]]); }
+    skog(sc, trar);
     // en innsjø med månen speilet
     const sjo = new THREE.Mesh(new THREE.CircleGeometry(14, 40), std({color: SRGB(0x1d3f7a), roughness: 0.15, metalness: 0.3, emissive: SRGB(0x0a1a3a), emissiveIntensity: 0.6})); sjo.rotation.x = -Math.PI / 2; sjo.position.set(-58, 0.05, -40); sjo.scale.set(1.6, 1, 1); sc.add(sjo);
     // månen og skyer

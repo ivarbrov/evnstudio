@@ -778,7 +778,7 @@ function plasserAlt() {
     if (D.bygg[b].arr && (!t || !t.plassert) && sb.x !== null && festPlassOpptatt(b, sb)) { sb.x = null; sb.z = null; if (t) t.plassert = false; }   /* 0.39.3 (QA 21.11): står noe der nå, også etter omlasting, får bygget ny plass */   /* 0.37.0: juletreet står i desember, og hele året når det er ditt */
     if (!t && sb.x === null && !finnLedigPlass({fot: FOT[b], r: 0}, ...STANDARD[b])) continue;   /* 0.9.8: ingen ledig plass ennå. Byggemenyen foreslår å kjøpe Enga */
     const modell = sb.eid ? 'bygd' + (D.bygg[b].tre ? treTrinn() + (treStjerne() ? '*' : '') : '') + (D.bygg[b].kal ? s.kal.apnet.length + '-' + kalKlare().length : '') : 'plass';
-    if (t && t.modell !== modell) { scene.remove(t.gruppe); const i = klikkbare.indexOf(t.gruppe); if (i >= 0) klikkbare.splice(i, 1); ting.delete(b); t = null; }
+    if (t && t.modell !== modell) { scene.remove(t.gruppe); t.gruppe.traverse(o => { if (o.geometry) o.geometry.dispose(); });   /* 0.45.2 (QA 2.12): frigjør geometrien når modellen lages på nytt */ const i = klikkbare.indexOf(t.gruppe); if (i >= 0) klikkbare.splice(i, 1); ting.delete(b); t = null; }
     if (!t) { const g = sb.eid ? MODELL[b]() : lagByggeplass(D.bygg[b].navn.replace(/ og beite$/, '').replace(/et$|en$|a$/, '')); scene.add(g); eierAv(g); klikkbar(g);
       t = {type: 'bygg', id: b, gruppe: g, fot: FOT[b], hoyde: sb.eid ? HOYDE[b] : 3.0, modell}; t.ikon = lagIkon(t.hoyde); g.add(t.ikon); ting.set(b, t); }
     if (sb.x === null) { const [sx, sz] = STANDARD[b]; const p = finnLedigPlass(t, sx, sz) || [sx, sz]; sb.x = p[0]; sb.z = p[1]; }
@@ -1603,7 +1603,7 @@ var meldingVent = [], meldingKo = null;
 function spillKo(ko) { if (ko !== meldingKo) return; if (pauset) { meldingVent.push(...ko); meldingKo = null; return; }   /* 0.39.4 (QA 22.11): neste melding vises først når den forrige er ferdig */
   const n = ko.shift(); if (!n) { meldingKo = null; return; } const ms = Math.min(n[1], 3500); melding.fraKo = true; melding(n[0], ms); melding.fraKo = false; setTimeout(() => spillKo(ko), ms + 200); }
 function melding(tekst, ms = 2600) { if (pauset) { meldingVent.push([tekst, ms]); return; }   /* 0.39.2 (QA 21.11): meldinger venter til pausen er over */
-  if (meldingKo && !melding.fraKo) { meldingKo.push([tekst, ms]); return; }   /* 0.39.4: nye meldinger stiller seg bak køen */
+  if (meldingKo && !melding.fraKo) { meldingKo.push([tekst, ms]); if (meldingKo.length > 3) meldingKo.splice(0, meldingKo.length - 3); return; }   /* 0.45.2 (QA 2.12): høyst tre i kø */   /* 0.39.4: nye meldinger stiller seg bak køen */
   const m = $('melding'); m.textContent = tekst; const rt = $('revTips'), rr = rt ? rt.getBoundingClientRect() : null; m.style.top = rr && rr.height > 0 && rr.top < innerHeight / 2 ? Math.round(rr.bottom + 6) + 'px' : hudBunn ? hudBunn + 'px' : '';   /* 0.8.15: meldingen legger seg under revens tips, ikke oppå */ m.classList.add('vis'); clearTimeout(melding.t); melding.t = setTimeout(() => m.classList.remove('vis'), ms); }
 const _p = new THREE.Vector3();
 function flyt(tekst, pos, forsink = 0) {
