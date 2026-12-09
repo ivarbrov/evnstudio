@@ -6,6 +6,7 @@ er små – se på retning over flere uker, ikke på enkeltdager.
 
 | Dato | Hva | Spill | Kan påvirke |
 |---|---|---|---|
+| 2026-12-09 (ikke publisert) | **Min Bondegård 0.45.3: Rettet etter QA av 0.45.2.** Gaming-bilen etter omlasting, tastatur på Tivoliet og til tavla og bilen, «Kjør hjem» på mobil, kodebanner og redusert bevegelse. | Min Bondegård | Ingen |
 | 2026-12-09 (ikke publisert) | **Min Bondegård 0.45.2: Ferdigstilling** (Even 9.12: ingen nye funksjoner nå). Rettinger etter QA av 0.43.0: lukebredden på mobil, frigjøring av geometri, grense på meldingskøen og instanserte trær på Tivoliet. | Min Bondegård | Ytelse (bedre) |
 | 2026-12-07 (ikke publisert) | **Min Bondegård 0.45.1: Større og bedre Tivoli** (prototype, Even 7.12). Landskap rundt plassen, frittfallstårn, radiobiler, Andefiske, Ringkast og fyrverkeri. | Min Bondegård | Ytelse på svake mobiler (flere objekter i tivoliscenen) |
 | 2026-12-07 (ikke publisert) | **Min Bondegård 0.45.0: Gaming-bilen og Tivoliet** (prototype, Even 7.12). Ny 3D-scene i `tivoli.js`: koden vises i 10 s og tastes inn, bilen kjører til tivoliet, og der er pariserhjul, berg-og-dal-bane og Ballkast. Ingen premier og ingen tidsfrist. | Min Bondegård | Spilletid (mer å gjøre), ytelse på svake mobiler (ny scene) |

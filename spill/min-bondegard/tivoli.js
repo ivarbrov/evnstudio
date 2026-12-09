@@ -5,10 +5,11 @@
    Ingen tidsfrist: du kjører hjem når du vil. Ingen premier ennå (nye belønninger krever en voksen). */
 (function () {
   'use strict';
+  if (typeof FOT === 'undefined' || typeof THREE === 'undefined') return;   /* 0.45.3: uten 3D-grafikk stopper spill.js før FOT finnes */
   const T = {aktiv: false, kjorer: false, scene: null, kam: null, modus: 'rundt', t: 0, robot: null, robotMixer: null, robotLaster: false,
     hjul: null, gondoler: [], bane: null, vogn: null, karusell: null, hester: [], ball: null, bokser: [], kast: null, baller: 0, treff: 0, vinkel: 0, dra: null};
   const KODE = {kode: null, til: 0, inn: ''};
-  const GB_NIVAA = 3, KODE_MS = 10000;
+  const GB_NIVAA = 3, KODE_MS = 10000, RO = matchMedia('(prefers-reduced-motion: reduce)').matches;   /* 0.45.3: redusert bevegelse gir stille kamera og ikke fyrverkeri */
   FOT.gamebil = [2.4, 5.0]; STANDARD.gamebil = [6.5, 4.6];
 
   /* ---------- Gaming-bilen på gården ---------- */
@@ -49,10 +50,12 @@
     if (KODE.kode) { p += '<div class="gbTaster">'; for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9]) p += `<button class="knapp lys" type="button" data-g="gbTall" data-v="${n}">${n}</button>`;
       p += '<button class="knapp lys" type="button" data-g="gbSlett" aria-label="Slett">⌫</button><button class="knapp lys" type="button" data-g="gbTall" data-v="0">0</button><button class="knapp gronn" type="button" data-g="gbOk">Kjør! 🚐</button></div>'; }
     return p + `<div class="knapper"><button class="knapp ${KODE.kode ? 'lys' : 'gronn'}" type="button" data-g="gbKode">🔑 ${KODE.kode ? 'Ny kode' : 'Få kode'}</button><button class="knapp lys" type="button" data-g="flytt">✋ Flytt</button></div>`; }
+  function kodeBanner(k) { let b = document.getElementById('gbBanner'); if (!b) { b = document.createElement('div'); b.id = 'gbBanner'; b.setAttribute('aria-hidden', 'true'); document.body.appendChild(b); }
+    b.textContent = '🔑 ' + k; b.classList.add('vis'); clearTimeout(kodeBanner.t); kodeBanner.t = setTimeout(() => b.classList.remove('vis'), KODE_MS); }   /* 0.45.3 (QA 9.12): koden synes også når tastaturet er rullet ned */
   window.visGamebil = function () { if (T.kjorer || T.aktiv) return; aapneHandling(gbT, '🎮 Gaming-bilen', kodeHtml); };
   let kodeTimer = 0;
   window.tivoliKnapp = function (g, k) {
-    if (g === 'gbKode') { KODE.kode = String(1000 + Math.floor(Math.random() * 9000)); KODE.til = naa() + KODE_MS; KODE.inn = ''; tegnPaaNytt();
+    if (g === 'gbKode') { KODE.kode = String(1000 + Math.floor(Math.random() * 9000)); KODE.til = naa() + KODE_MS; KODE.inn = ''; tegnPaaNytt(); kodeBanner(KODE.kode);
       clearTimeout(kodeTimer); kodeTimer = setTimeout(() => { if (aktivTing === gbT) tegnPaaNytt(); }, KODE_MS + 50); return true; }
     if (g === 'gbTall') { if (KODE.inn.length < 4) KODE.inn += k.dataset.v; tegnPaaNytt(); return true; }
     if (g === 'gbSlett') { KODE.inn = KODE.inn.slice(0, -1); tegnPaaNytt(); return true; }
@@ -81,7 +84,7 @@
     });
   }
   function reisHjem() {
-    visTivoli(false); const g = gbT.gruppe, retning = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y);
+    visTivoli(false); T.kjorer = true;   /* 0.45.3 (QA 9.12): sperret også på hjemturen */ const g = gbT.gruppe, retning = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y);
     if (T.robot) { T.robot.position.set(-0.6 / g.scale.x, 2.52, 0); T.robot.rotation.y = Math.PI / 2; g.add(T.robot); robotSpill('Sitting'); }
     const mal = new THREE.Vector3(gbT.x, 0, gbT.z); T.tur = {t: 0, lengde: 2.2, start: mal.clone().addScaledVector(retning, -22), slutt: mal, retning, hjem: true,
       ferdig: () => { if (T.robot) g.remove(T.robot); if (typeof robot !== 'undefined' && robot) robot.visible = true; T.kjorer = false; sperr(false); plasser(gbT, gbT.x, gbT.z, gbT.r); melding('🏡 Hjemme på gården igjen!', 2400); } };
@@ -313,13 +316,13 @@
     B.forEach(b => { b.g.position.set(b.x, 0, b.z); b.g.rotation.y = Math.atan2(b.vx, b.vz); }); }
   // Fyrverkeri og feiring
   function fest(o) { const f = T.fyr[0]; if (o) { o.updateMatrixWorld(true); f.midt.copy(o.localToWorld(new THREE.Vector3(0, 9, 0))); } f.t = 0; f.tvang = true; }
-  function oppdaterFyr(dt) { T.fyr.forEach((f, i) => { f.t += dt; if (f.t > 2.6 + i * 0.4) { f.t = 0; if (!f.tvang) f.midt.set((Math.random() - 0.5) * 60, 26 + Math.random() * 14, -30 - Math.random() * 30); f.tvang = false; }
+  function oppdaterFyr(dt) { if (RO) { T.fyr.forEach(f => { f.pts.visible = false; }); return; } T.fyr.forEach((f, i) => { f.t += dt; if (f.t > 2.6 + i * 0.4) { f.t = 0; if (!f.tvang) f.midt.set((Math.random() - 0.5) * 60, 26 + Math.random() * 14, -30 - Math.random() * 30); f.tvang = false; }
     const u = f.t / 2.2, p = f.pts.geometry.attributes.position; for (let j = 0; j < f.dir.length; j++) { const d = f.dir[j], r = 7 * (1 - Math.pow(1 - Math.min(u, 1), 3)); p.setXYZ(j, f.midt.x + d.x * r, f.midt.y + d.y * r - u * u * 3, f.midt.z + d.z * r); }
     p.needsUpdate = true; f.pts.material.opacity = Math.max(0, 1 - u); }); }
   function visTivoli(paa) {
     if (paa) { if (!T.scene) lagTivoliScene(); lagUI(); T.aktiv = true; T.kjorer = false; sperr(false); document.body.classList.add('iTivoli');
       if (T.robot) { T.scene.add(T.robot); T.robot.position.set(2.5, 0, R_PLASS - 3); T.robot.rotation.y = Math.PI; robotSpill('Wave'); }
-      lukkHandling(); settModus('rundt'); melding('🎡 Velkommen til Tivoliet!', 2600); }
+      lukkHandling(); settModus('rundt'); melding('🎡 Velkommen til Tivoliet!', 2600); const kh = document.querySelector('#tivoliUI [data-t="hjem"]'); if (kh) kh.scrollIntoView({inline: 'start', block: 'nearest'}); }
     else { T.aktiv = false; document.body.classList.remove('iTivoli'); info(''); }
   }
 
@@ -336,7 +339,8 @@
     oppdaterBall(dt); oppdaterEnder(dt, tid); oppdaterRing(dt); oppdaterFall(dt); oppdaterBiler(dt); oppdaterFyr(dt);
     const k = T.kam; k.aspect = innerWidth / innerHeight; k.updateProjectionMatrix(); const smal = innerWidth / innerHeight < 1;
     const foran = (bod, y, d, ly = 1.5) => { bod.updateMatrixWorld(true); k.position.lerp(bod.localToWorld(_m.set(0, y, d + (smal ? 2.5 : 0))), Math.min(1, dt * 4)); k.lookAt(bod.localToWorld(_f.set(0, ly, 0))); };
-    if (T.modus === 'hjul') { T.gondoler[0].getWorldPosition(_m); k.position.copy(_m).add(new THREE.Vector3(0, -0.6, 2.2)); k.lookAt(0, 4, 18); }
+    if (RO && (T.modus === 'hjul' || T.modus === 'bane' || T.modus === 'fall')) { const m = {hjul: [-20, 12, -14], bane: [20, 6, -14], fall: [24, 12, 12]}[T.modus]; k.position.set(m[0] + 22, 14, m[2] + 26); k.lookAt(m[0], m[1], m[2]); }
+    else if (T.modus === 'hjul') { T.gondoler[0].getWorldPosition(_m); k.position.copy(_m).add(new THREE.Vector3(0, -0.6, 2.2)); k.lookAt(0, 4, 18); }
     else if (T.modus === 'bane') { const u = (tid * 0.05) % 1; k.position.copy(T.bane.getPointAt(u)).add(new THREE.Vector3(0, 1.4, 0)); _f.copy(T.bane.getPointAt((u + 0.02) % 1)); _f.y += 1.0; k.lookAt(_f); }
     else if (T.modus === 'fall') { T.ffSete.getWorldPosition(_m); k.position.set(_m.x - 3.2, _m.y + 0.8, _m.z + 0.5); k.lookAt(_m.x - 30, _m.y * 0.35, _m.z + 18); }
     else if (T.modus === 'radio') { const b = T.biler[0], w = T.rb.localToWorld(_m.set(b.x, 0, b.z)); const bak = _f.set(-b.vx, 0, -b.vz).normalize().multiplyScalar(6);
@@ -348,4 +352,5 @@
     renderer.render(T.scene, k); return true;
   };
   window.tivoliAktiv = () => T.aktiv || T.kjorer;
+  try { if (typeof s !== 'undefined' && s && typeof ting !== 'undefined') window.tivoliPlasser(); } catch (e) { console.warn('tivoliPlasser', e); }   /* 0.45.3 (QA 9.12): plasserAlt kjørte før denne fila var lastet */
 })();

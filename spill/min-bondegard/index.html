@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- EVN-SIKKERHET slutt -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Min Bondegård 0.45.2 – EVN Studio</title>
+<title>Min Bondegård 0.45.3 – EVN Studio</title>
 <link rel="stylesheet" href="../../fonter/fonter.css">
 <link rel="icon" href="../../favicon.png">
 <style>
@@ -101,6 +101,10 @@
   #tivoliUI { display:none; position:fixed; left:50%; bottom:calc(12px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:30; gap:6px; flex-wrap:wrap; justify-content:center; width:min(760px, calc(100vw - 16px)); }
   body.iTivoli #tivoliUI { display:flex; } #tivoliUI .knapp { min-height:48px; } #tivoliUI .knapp[aria-pressed="true"] { outline:3px solid #ffe14d; }
   @media (max-width:700px) { body.iTivoli #tivoliUI { flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; padding-bottom:4px; } #tivoliUI .knapp { flex:0 0 auto; font-size:15px; } }
+  body.iTivoli #kattBoble, body.iTivoli #naboBoble, body.iTivoli #revTips, body.iTivoli #byggKnapp, body.iTivoli #lagerKnapp, body.iTivoli #tavleKnapp, body.iTivoli #bilKnapp, body.iTivoli #bildeKnapp { visibility:hidden; }   /* 0.45.3 (QA 9.12): gårdsknappene skjules på Tivoliet, pause og avslutt står */
+  #gbBanner { display:none; position:fixed; left:50%; top:calc(10px + env(safe-area-inset-top)); transform:translateX(-50%); z-index:60; background:#14102a; color:#ffe14d; font:800 30px system-ui; padding:8px 18px; border-radius:14px; letter-spacing:6px; } #gbBanner.vis { display:block; }
+  @media (max-width:700px) { #tivoliUI [data-t="hjem"] { order:-1; } #tivoliInfo { top:calc(118px + env(safe-area-inset-top)); font-size:15px; } }
+  @media (max-height:600px) { .gbTaster .knapp { min-height:44px; font-size:19px; } .gbKode, .gbInn { margin:4px 0; min-height:44px; } }
   #tivoliInfo { display:none; position:fixed; left:50%; top:calc(74px + env(safe-area-inset-top)); transform:translateX(-50%); z-index:30; background:rgba(20,16,42,.85); color:#fff; font:700 17px system-ui; padding:10px 16px; border-radius:14px; max-width:calc(100vw - 30px); text-align:center; }
   #tivoliInfo.vis { display:block; }
   #tivoliSperre { display:none; position:fixed; inset:0; z-index:40; align-items:flex-end; justify-content:center; padding-bottom:30vh; } #tivoliSperre.vis { display:flex; }
@@ -323,7 +327,7 @@
     </div>
     <button class="stor evn-start" id="startBtn" type="button">▶ Start</button>
     <a class="evn-tilbake" id="evnTilbake" href="../../" hidden>← Tilbake til EVN Studio</a>
-    <div class="evn-ver" id="versjon">Versjon 0.45.2</div>
+    <div class="evn-ver" id="versjon">Versjon 0.45.3</div>
   </div>
 </div>
 
@@ -594,7 +598,7 @@ window.EVNPause = function (cfg) {
 };
 </script>
 
-<script>window.MB_VERSJON = '0.45.2'; window.MB_MYK_VEI = true; window.MB_UTEN_BEITE = true;
+<script>window.MB_VERSJON = '0.45.3'; window.MB_MYK_VEI = true; window.MB_UTEN_BEITE = true;
 /* B3 (standarden): uten WebGL sier startkortet at 3D ikke virker, i stedet for et generelt feilkort (QA 9.11) */
 window.MB_INGEN_WEBGL = (function () { try { var c = document.createElement('canvas'); return !(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return true; } })();
 if (window.MB_INGEN_WEBGL) { var mbB = document.getElementById('startBtn'), mbP = document.createElement('p'); mbB.hidden = true; mbP.style.cssText = 'font-size:18px;font-weight:800;color:#b23a1f;margin:8px 0';

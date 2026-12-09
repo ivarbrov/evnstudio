@@ -2170,10 +2170,11 @@ window.spillTrykk = (o, t, ray) => {
 /* ======================= Tastatur (T2) ======================= */
 // Piltastene velger ting på gården (kameraet følger med), Enter bruker den. L åpner lageret.
 let valgtI = -1;
-function velgbare() { return [...s.akre.map(f => ting.get(f.id)), ...I_SPILLET.bygg.map(b => ting.get(b)), ting.get('honsehus'), ting.get('silo'), ting.get('marked'), ting.get('tavle'), ting.get('varebil')].filter(Boolean); }   /* 0.20.2 (QA 17.11): varebilen kan velges med tastaturet, så festen kan brukes uten mus */
+function velgbare() { return [...s.akre.map(f => ting.get(f.id)), ...I_SPILLET.bygg.map(b => ting.get(b)), ting.get('honsehus'), ting.get('silo'), ting.get('marked'), ting.get('tavle'), ting.get('oppd'), ting.get('gamebil'), ting.get('varebil')].filter(Boolean); }   /* 0.20.2 (QA 17.11): varebilen kan velges med tastaturet, så festen kan brukes uten mus */
 let kameraMaal = null;
 addEventListener('keydown', e => {
   if (!startet || pauset || dialogApen() || $('evnPause') && $('evnPause').classList.contains('vis') || $('feil').classList.contains('vis')) return;
+  if (window.tivoliAktiv && tivoliAktiv()) return;   /* 0.45.3 (QA 9.12): gårdstastene virker ikke på Tivoliet */
   if (nivaaVises && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) { e.preventDefault(); clearTimeout(nivaaTimer); visNesteNivaa(); return; }
   if (flytt) { const st = {ArrowLeft: [-0.5, 0], ArrowRight: [0.5, 0], ArrowUp: [0, -0.5], ArrowDown: [0, 0.5]}[e.key];
     if (st) { e.preventDefault(); const c = Math.cos(cam.yaw), sn = Math.sin(cam.yaw); flytt.x += st[0] * c + st[1] * sn; flytt.z += -st[0] * sn + st[1] * c; flytt.x = Math.round(flytt.x * 4) / 4; flytt.z = Math.round(flytt.z * 4) / 4; oppdaterFlytt(); }
