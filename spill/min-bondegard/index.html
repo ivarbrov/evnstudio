@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- EVN-SIKKERHET slutt -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Min Bondegård 0.43.0 – EVN Studio</title>
+<title>Min Bondegård 0.45.3 – EVN Studio</title>
 <link rel="stylesheet" href="../../fonter/fonter.css">
 <link rel="icon" href="../../favicon.png">
 <style>
@@ -94,6 +94,27 @@
   .knapper { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
   .knapper .knapp { flex:1 1 auto; }
   .ko { display:flex; gap:8px; margin:8px 0 2px; }
+  .gbKode, .gbInn { display:flex; justify-content:center; gap:8px; margin:8px 0; min-height:52px; align-items:center; }   /* 0.45.0 Gaming-bilen */
+  .gbKode b { font:800 34px system-ui; background:#14102a; color:#ffe14d; border-radius:10px; width:48px; text-align:center; line-height:52px; }
+  .gbKode span { font-size:15px; opacity:.8; } .gbInn b { font:800 28px system-ui; border:3px solid #6a3dc8; border-radius:10px; width:46px; height:46px; line-height:46px; text-align:center; background:#fff; color:#2b1a5c; }
+  .gbTaster { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin:6px auto; max-width:300px; } .gbTaster .knapp { min-height:52px; font-size:22px; padding:0; }
+  #tivoliUI { display:none; position:fixed; left:50%; bottom:calc(12px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:30; gap:6px; flex-wrap:wrap; justify-content:center; width:min(760px, calc(100vw - 16px)); }
+  body.iTivoli #tivoliUI { display:flex; } #tivoliUI .knapp { min-height:48px; } #tivoliUI .knapp[aria-pressed="true"] { outline:3px solid #ffe14d; }
+  @media (max-width:700px) { body.iTivoli #tivoliUI { flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; padding-bottom:4px; } #tivoliUI .knapp { flex:0 0 auto; font-size:15px; } }
+  body.iTivoli #kattBoble, body.iTivoli #naboBoble, body.iTivoli #revTips, body.iTivoli #byggKnapp, body.iTivoli #lagerKnapp, body.iTivoli #tavleKnapp, body.iTivoli #bilKnapp, body.iTivoli #bildeKnapp { visibility:hidden; }   /* 0.45.3 (QA 9.12): gårdsknappene skjules på Tivoliet, pause og avslutt står */
+  #gbBanner { display:none; position:fixed; left:50%; top:calc(10px + env(safe-area-inset-top)); transform:translateX(-50%); z-index:60; background:#14102a; color:#ffe14d; font:800 30px system-ui; padding:8px 18px; border-radius:14px; letter-spacing:6px; } #gbBanner.vis { display:block; }
+  @media (max-width:700px) { #tivoliUI [data-t="hjem"] { order:-1; } #tivoliInfo { top:calc(118px + env(safe-area-inset-top)); font-size:15px; } }
+  @media (max-height:600px) { .gbTaster .knapp { min-height:44px; font-size:19px; } .gbKode, .gbInn { margin:4px 0; min-height:44px; } }
+  #tivoliInfo { display:none; position:fixed; left:50%; top:calc(74px + env(safe-area-inset-top)); transform:translateX(-50%); z-index:30; background:rgba(20,16,42,.85); color:#fff; font:700 17px system-ui; padding:10px 16px; border-radius:14px; max-width:calc(100vw - 30px); text-align:center; }
+  #tivoliInfo.vis { display:block; }
+  #tivoliSperre { display:none; position:fixed; inset:0; z-index:40; align-items:flex-end; justify-content:center; padding-bottom:30vh; } #tivoliSperre.vis { display:flex; }
+  #tivoliSperre div { background:rgba(20,16,42,.85); color:#fff; font:800 20px system-ui; padding:12px 20px; border-radius:16px; }
+  .oppd { background:#fff8e6; border:2px solid #e0c98a; border-radius:12px; padding:8px 10px; margin:8px 0; }   /* 0.44.0 oppdragstavla */
+  .oppd.klar { background:#e8f5e9; border-color:#4caf50; }
+  .oppdStolpe { position:relative; height:22px; background:#e6e0d0; border-radius:11px; overflow:hidden; margin:6px 0; }
+  .oppdStolpe i { position:absolute; left:0; top:0; bottom:0; background:#66bb6a; border-radius:11px; }
+  .oppdStolpe span { position:relative; display:block; text-align:center; font:700 14px/22px system-ui; color:#1b3a1d; }
+  .oppdRad { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; } .oppdRad .knapp { min-height:44px; }
   .kalTavle { background:#7a0f16; border:4px solid #ffc93c; border-radius:16px; padding:8px 10px 10px; margin:10px 0; box-shadow:inset 0 0 0 3px #b3161f; }   /* 0.43.0 julekalenderen som julehuset */
   .kalTopp { text-align:center; color:#ffe7a3; font:700 15px system-ui; margin:2px 0 8px; }
   .kal { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; perspective:600px; }
@@ -105,6 +126,7 @@
   .luke.apnet { background:#2a1510; color:#ffe7a3; box-shadow:inset 0 0 0 2px #8a5a2b; } .luke.apnet b { font-size:12px; position:absolute; top:2px; left:5px; } .luke.apnet small { font-size:22px; }
   .luke.apnet::before { content:''; position:absolute; left:-3px; top:3px; bottom:3px; width:6px; border-radius:3px; background:#c81f2a; box-shadow:0 0 0 1px #ffc93c; }
   .luke.aapner { animation:none; transform:rotateY(-105deg); }
+  @media (max-width:480px) { .kalTavle { padding:6px; border-width:3px; } .kal { grid-template-columns:repeat(4, 1fr); gap:5px; } .luke { min-height:48px; } }   /* 0.45.2 (QA 2.12): lukene minst 44 px brede på mobil */
   @keyframes lukePuls { 50% { transform:scale(1.07); } } @media (prefers-reduced-motion: reduce) { .luke.klar { animation:none; } .luke { transition:none; } }
   .ko .plass { flex:1; border:2px dashed #d8c494; border-radius:12px; min-height:52px; display:flex; align-items:center; justify-content:center; gap:6px; font-weight:800; color:#7a6142; }
   .ko .plass.full { border-style:solid; background:#fff3c9; color:#5a3d16; }
@@ -305,7 +327,7 @@
     </div>
     <button class="stor evn-start" id="startBtn" type="button">▶ Start</button>
     <a class="evn-tilbake" id="evnTilbake" href="../../" hidden>← Tilbake til EVN Studio</a>
-    <div class="evn-ver" id="versjon">Versjon 0.43.0</div>
+    <div class="evn-ver" id="versjon">Versjon 0.45.3</div>
   </div>
 </div>
 
@@ -576,7 +598,7 @@ window.EVNPause = function (cfg) {
 };
 </script>
 
-<script>window.MB_VERSJON = '0.43.0'; window.MB_MYK_VEI = true; window.MB_UTEN_BEITE = true;
+<script>window.MB_VERSJON = '0.45.3'; window.MB_MYK_VEI = true; window.MB_UTEN_BEITE = true;
 /* B3 (standarden): uten WebGL sier startkortet at 3D ikke virker, i stedet for et generelt feilkort (QA 9.11) */
 window.MB_INGEN_WEBGL = (function () { try { var c = document.createElement('canvas'); return !(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return true; } })();
 if (window.MB_INGEN_WEBGL) { var mbB = document.getElementById('startBtn'), mbP = document.createElement('p'); mbB.hidden = true; mbP.style.cssText = 'font-size:18px;font-weight:800;color:#b23a1f;margin:8px 0';
@@ -2438,7 +2460,7 @@ function loop(ts) {
   sol.target.position.copy(cam.target); sol.position.set(cam.target.x + TIDER[TID].pos[0], TIDER[TID].pos[1], cam.target.z + TIDER[TID].pos[2]);
   // Mobil: skyggekartet tegnes hvert 2. bilde (og alltid når kameraet flyttes). Skyggene til roboten og dyrene oppdateres da 30 ganger i sekundet.
   if (SKYGGE_HALV) { bildeNr++; renderer.shadowMap.needsUpdate = bildeNr % 2 === 0 || !sisteSkyggeMaal.equals(cam.target); if (renderer.shadowMap.needsUpdate) sisteSkyggeMaal.copy(cam.target); }
-  ruteKamera(ts); const tB = performance.now(); const gq = stoppTegning ? null : gpuFor(); if (!stoppTegning) renderer.render(scene, camera); if (TQ && lang.paa) gpuEtter(gq); diagEtterBilde(tA, tB, performance.now());
+  ruteKamera(ts); const tB = performance.now(); const gq = stoppTegning ? null : gpuFor(); if (!stoppTegning && !(window.tivoliTegn && window.tivoliTegn(dt, t))) renderer.render(scene, camera); if (TQ && lang.paa) gpuEtter(gq); diagEtterBilde(tA, tB, performance.now());
   if (lang.paa && t - sisteVis > 0.5) { const sek = lang.aktivMs / 1000; langKnapp.textContent = `Stopp ${Math.floor(sek / 60)}:${String(Math.floor(sek % 60)).padStart(2, '0')}`; }
   if (t - sisteVis > 0.5 && !maaler) { sisteVis = t; const s = stat(Array.from(ring.subarray(0, Math.min(ringI, 120)))); const i = renderer.info.render;
     fpsChip.textContent = `${s.fps.toFixed(0)} b/s · ${renderer.getPixelRatio().toFixed(2).replace('.', ',')}×` + (innerWidth > 480 ? ` · ${i.calls} kall` : ''); }
@@ -2462,6 +2484,7 @@ window.__testscene = {get bladMesher() { return bladMesher; }, get bladMat() { r
 /* bygg() og loop() startes av spillskriptet */
 </script>
 <script src="spill.js"></script>
+<script src="tivoli.js"></script>
 <!-- EVN Studio: knapp tilbake til forsiden (vises bare under /spill/) -->
 <style>
 #evnSporsmal{position:fixed;inset:0;z-index:100000;display:none;place-items:center;background:rgba(15,20,40,.7);padding:16px}

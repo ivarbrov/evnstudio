@@ -14,7 +14,8 @@
       v: VERSJON, seq: 0, opprettet: naa, sist: naa,
       nivaa: 1, xp: 0, mynter: D.startMynter,
       lager: {}, akre: [], dyr: {}, bygg: {}, plasser: {},
-      oppl: { steg: 0 }, stat: { hostet: 0, egg: 0, laget: 0, solgt: 0, levert: 0, kunder: 0 },
+      oppl: { steg: 0 }, stat: { hostet: 0, egg: 0, laget: 0, solgt: 0, levert: 0, kunder: 0, matet: 0 }, telt: {},   // 0.44.0: matet og telt (antall laget av hver vare) til oppdragene
+      oppd: { nr: 0, ferdig: 0, liste: [] },
       omrader: {},
       best: { nr: 0, fro: (Math.floor(naa) % 2147483646) + 1, liste: [] },
       rebus: { gate: null, neste: naa, siste: [], loste: 0 },
@@ -47,7 +48,7 @@
     }
     for (var o in D.oppskrifter) if (D.oppskrifter[o].nivaa === n && !D.oppskrifter[o].krever && !D.bygg[D.oppskrifter[o].bygg].arr) nytt.oppskrifter.push(o);   // festens oppskrifter følger ikke med nivået
     nytt.omrader = []; for (var om in D.omrader) if (D.omrader[om].nivaa === n) nytt.omrader.push(om);
-    nytt.tavle = n === D.bestillinger.nivaa; nytt.bestillinger = fyllBestillinger(s, naa);
+    nytt.tavle = n === D.bestillinger.nivaa; nytt.bestillinger = fyllBestillinger(s, naa); nytt.oppdrag = n === D.oppdrag.nivaa; if (s.oppd) fyllOppdrag(s);
     return nytt;
   }
 
@@ -109,7 +110,7 @@
     for (var i = 0; i < liste.length; i++) {
       if (liste[i].slutt !== null) continue;
       if (!(s.lager[A.spiser] > 0)) break;
-      ta(s, mk(A.spiser, 1)); liste[i].slutt = naa + A.tid * 1000; n++;
+      ta(s, mk(A.spiser, 1)); liste[i].slutt = naa + A.tid * 1000; n++; s.stat.matet++;
     }
     var sultne = liste.filter(function (d) { return d.slutt === null; }).length;
     return { ok: n > 0, antall: n, grunn: n ? null : (sultne ? 'mangler-for' : 'ingen-sultne') };
@@ -166,7 +167,7 @@
       if (naa < j.slutt) { i++; continue; }
       var ut = D.oppskrifter[j.vare].ut;
       if (plass(s, 'lave') < ut) { full = true; i++; continue; }
-      legg(s, j.vare, ut); b.ko.splice(i, 1); n += ut; xp += D.produktXP(j.vare); varer[j.vare] = (varer[j.vare] || 0) + ut; s.stat.laget += ut;
+      legg(s, j.vare, ut); b.ko.splice(i, 1); n += ut; s.telt[j.vare] = (s.telt[j.vare] || 0) + ut; xp += D.produktXP(j.vare); varer[j.vare] = (varer[j.vare] || 0) + ut; s.stat.laget += ut;
     }
     return { ok: n > 0, antall: n, varer: varer, xp: xp, nye: n ? giXP(s, xp, naa) : [], grunn: n ? null : full ? 'lave-full' : 'ingen-klare' };
   }
@@ -310,6 +311,43 @@
     var m = naboPris(liste); s.mynter += m; s.stat.kunder++; return { ok: true, mynter: m, liste: liste };
   }
 
+  // ---------- Oppdrag (0.44.0, Even 7.12) ----------
+  // Et oppdrag teller fra der telleren sto da det ble laget (start). Ingen tidsfrist. Premien regnes ut fra reglene, så lagringen kan ikke gi mer.
+  var OPPD_TELLER = { host: function (s) { return s.stat.hostet; }, egg: function (s) { return s.stat.egg; }, mat: function (s) { return s.stat.matet; },
+    lever: function (s) { return s.stat.levert; }, kunder: function (s) { return s.stat.kunder; }, gate: function (s) { return s.rebus.loste; },
+    lag: function (s, v) { return s.telt[v] || 0; } };
+  function oppdTeller(s, o) { return OPPD_TELLER[o.type](s, o.vare); }
+  function oppdLagPool(s) {   // varer fra bygg spilleren eier, som ikke er for eller festvarer
+    return Object.keys(D.oppskrifter).filter(function (v) { var o = D.oppskrifter[v], b = s.bygg[o.bygg];
+      return D.varer[v] && !D.erFor(v) && !D.varer[v].arr && !D.bygg[o.bygg].arr && !D.bygg[o.bygg].selv && b && b.eid && kanLage(s, v, 0, true); }); }
+  function oppdTyper(s) { var T = D.oppdrag.typer, ut = [];
+    for (var t in T) { if (s.nivaa < (T[t].nivaa || D.oppdrag.nivaa)) continue;
+      if ((t === 'egg' || t === 'mat') && !(s.dyr.hone && s.dyr.hone.length)) continue;
+      if (t === 'lag' && !oppdLagPool(s).length) continue; ut.push(t); }
+    return ut; }
+  function oppdPremie(s, type, vare, maal) { var verdi = type === 'lag' ? D.verdi(vare) : D.oppdrag.typer[type].verdi;
+    var m = Math.max(D.oppdrag.minMynter, Math.round(verdi * maal * D.oppdrag.myntFaktor));
+    return { mynter: m, xp: Math.max(D.oppdrag.minXP, Math.round(m * D.oppdrag.xpAndel)) }; }
+  function oppdMaal(s, type, vare) { var M = D.oppdrag.typer[type].maal, n = M[0] + M[1] * s.nivaa;
+    if (type === 'lag') n = n + (D.kjedeTid(vare) < 300 ? 2 : 0);
+    return Math.max(1, Math.min(D.oppdrag.maksMaal, Math.round(n + tilf(s) * 2))); }
+  function nyttOppdrag(s, unnta) {
+    var typer = oppdTyper(s), brukt = s.oppd.liste.map(function (o) { return o.type + (o.vare || ''); }).concat(unnta || []);
+    var valg = typer.filter(function (t) { return t === 'lag' || brukt.indexOf(t) < 0; }); if (!valg.length) valg = typer; if (!valg.length) return null;
+    var type = valg[Math.floor(tilf(s) * valg.length)], vare;
+    if (type === 'lag') { var pool = oppdLagPool(s).filter(function (v) { return brukt.indexOf('lag' + v) < 0; }); if (!pool.length) pool = oppdLagPool(s); vare = pool[Math.floor(tilf(s) * pool.length)]; }
+    var maal = oppdMaal(s, type, vare), p = oppdPremie(s, type, vare, maal), o = { id: 'o' + (++s.oppd.nr), type: type, maal: maal, mynter: p.mynter, xp: p.xp };
+    if (vare) o.vare = vare; o.start = oppdTeller(s, o); return o; }
+  function fyllOppdrag(s) { var n = 0; if (s.nivaa < D.oppdrag.nivaa) return 0;
+    while (s.oppd.liste.length < D.oppdrag.plasser) { var o = nyttOppdrag(s); if (!o) break; s.oppd.liste.push(o); n++; } return n; }
+  function oppdFremdrift(s, i) { var o = s.oppd.liste[i]; if (!o) return 0; return Math.max(0, Math.min(o.maal, oppdTeller(s, o) - o.start)); }
+  function oppdKlar(s, i) { var o = s.oppd.liste[i]; return !!o && oppdFremdrift(s, i) >= o.maal; }
+  function hentOppdrag(s, i, naa) { var o = s.oppd.liste[i]; if (!o) return { ok: false, grunn: 'ukjent' }; if (!oppdKlar(s, i)) return { ok: false, grunn: 'ikke-ferdig' };
+    s.mynter += o.mynter; s.oppd.ferdig++; var ny = nyttOppdrag(s, [o.type + (o.vare || '')]); if (ny) s.oppd.liste[i] = ny; else s.oppd.liste.splice(i, 1);
+    return { ok: true, mynter: o.mynter, xp: o.xp, nye: giXP(s, o.xp, naa) }; }
+  function byttOppdrag(s, i) { var o = s.oppd.liste[i]; if (!o) return { ok: false, grunn: 'ukjent' }; if (oppdKlar(s, i)) return { ok: false, grunn: 'ferdig' };
+    var ny = nyttOppdrag(s, [o.type + (o.vare || '')]); if (!ny) return { ok: false, grunn: 'ingen' }; s.oppd.liste[i] = ny; return { ok: true }; }   // alltid gratis
+
   // ---------- Tid ----------
   // Ingen ventetid kan bli lengre enn jobben selv. Det hindrer at en klokke som har gått bakover, låser spillet.
   function normaliserTid(s, naa) {
@@ -388,6 +426,7 @@
       s.gaver.bonus = Math.min(tall(r.gaver.bonus, 0), naa + (D.gave.bonusDager + 1) * 86400000); s.gaver.gullgard = r.gaver.gullgard === true; s.gaver.gullPaa = s.gaver.gullgard && r.gaver.gullPaa !== false;
       if (r.gaver.pynt && typeof r.gaver.pynt === 'object') D.gave.pynt.concat(D.arrPynt.filter(function (p) { return !!s.gaver.pynt[p]; })).forEach(function (p) { var q = r.gaver.pynt[p]; if (q && typeof q === 'object') s.gaver.pynt[p] = { x: typeof q.x === 'number' && isFinite(q.x) ? q.x : null, z: typeof q.z === 'number' && isFinite(q.z) ? q.z : null, r: [0, 1, 2, 3].indexOf(q.r) >= 0 ? q.r : 0 }; });
     }
+    if (r.telt && typeof r.telt === 'object') for (var tv in r.telt) if (D.varer[tv]) { var tn = Math.floor(tall(r.telt[tv], 0)); if (tn > 0) s.telt[tv] = Math.min(1e7, tn); }   // 0.44.0
     if (r.oppl && typeof r.oppl === 'object') s.oppl.steg = Math.max(0, Math.floor(tall(r.oppl.steg, 0)));
     if (r.stat && typeof r.stat === 'object') for (var st in s.stat) s.stat[st] = Math.max(0, Math.floor(tall(r.stat[st], 0)));
     ['silo', 'lave'].forEach(function (type) {   // mer enn plassen i lageret kuttes (QA 9.11)
@@ -395,6 +434,16 @@
       Object.keys(s.lager).sort(function (a, b) { return s.lager[b] - s.lager[a]; }).forEach(function (v) {
         if (over <= 0 || lagerType(v) !== type) return; var n = Math.min(over, s.lager[v]); s.lager[v] -= n; over -= n; if (!s.lager[v]) delete s.lager[v]; });
     });
+    s.oppd.liste = [];   // giNivaa over har laget oppdrag før tellerne var lest inn
+    if (r.oppd && typeof r.oppd === 'object' && s.nivaa >= D.oppdrag.nivaa) {   // 0.44.0 oppdragene: premien regnes ut på nytt, og fremdriften kan ikke være lagret høyere enn telleren
+      s.oppd.nr = Math.min(1e9, Math.max(0, Math.floor(tall(r.oppd.nr, 0)))); s.oppd.ferdig = Math.min(1e7, Math.max(0, Math.floor(tall(r.oppd.ferdig, 0))));
+      if (Array.isArray(r.oppd.liste)) r.oppd.liste.slice(0, D.oppdrag.plasser).forEach(function (o) {
+        if (!o || !D.oppdrag.typer[o.type] || oppdTyper(s).indexOf(o.type) < 0) return; if (o.type === 'lag' && (typeof o.vare !== 'string' || oppdLagPool(s).indexOf(o.vare) < 0)) return;
+        var q = { id: typeof o.id === 'string' ? o.id.slice(0, 12) : 'o' + (++s.oppd.nr), type: o.type, maal: Math.max(1, Math.min(D.oppdrag.maksMaal, Math.floor(tall(o.maal, 1)))) };
+        if (o.type === 'lag') q.vare = o.vare; var p = oppdPremie(s, q.type, q.vare, q.maal); q.mynter = p.mynter; q.xp = p.xp;
+        var na = oppdTeller(s, q); q.start = Math.min(na, Math.max(0, Math.floor(tall(o.start, na)))); s.oppd.liste.push(q); });
+    }
+    fyllOppdrag(s);
     normaliserTid(s, naa);
     return s;
   }
@@ -537,6 +586,7 @@
     kanSelge: kanSelge, selg: selg, normaliserTid: normaliserTid, valider: valider,
     nyGate: nyGate, harGate: harGate, svarGate: svarGate, byttGate: byttGate, gateLonn: gateLonn,
     kanKaste: kanKaste, kast: kast, fiskKlar: fiskKlar, halInn: halInn, kanKjopePynt: kanKjopePynt, kjopPynt: kjopPynt, selgPynt: selgPynt, maned: maned, settManed: settManed, settGratis: settGratis, arrId: arrId, arrStart: arrStart, settDag: settDag, kanAapneLuke: kanAapneLuke, aapneLuke: aapneLuke, pakkbar: pakkbar, pakkbare: pakkbare, arrTrinn: arrTrinn, selvStart: selvStart, arrHar: arrHar, arrLever: arrLever, arrRydd: arrRydd, velgSkinn: velgSkinn,
+    oppdTeller: oppdTeller, oppdLagPool: oppdLagPool, nyttOppdrag: nyttOppdrag, fyllOppdrag: fyllOppdrag, oppdFremdrift: oppdFremdrift, oppdKlar: oppdKlar, hentOppdrag: hentOppdrag, byttOppdrag: byttOppdrag,
     giDagsgave: giDagsgave, bonusAktiv: bonusAktiv, leverGaver: leverGaver, klareGaver: klareGaver, aapneGave: aapneGave
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = L; else rot.MBLogikk = L;
