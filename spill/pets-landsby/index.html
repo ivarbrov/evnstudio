@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- EVN-SIKKERHET slutt -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pets-landsbyen 0.1.0 – EVN Studio</title>
+<title>Pets-landsbyen 0.2.0 – EVN Studio</title>
 <link rel="stylesheet" href="../../fonter/fonter.css">
 <link rel="icon" href="../../favicon.png">
 <style>
@@ -24,6 +24,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1f3a28;font-family:'N
 .rund{min-width:48px;min-height:48px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.6);color:#fff;font:700 22px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
 #melding{position:fixed;left:50%;top:30%;transform:translate(-50%,-10px);background:rgba(255,253,245,.97);color:#2b2b2b;border-radius:16px;padding:12px 18px;font-weight:800;font-size:18px;max-width:min(460px,90vw);text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.3);opacity:0;transition:.25s;pointer-events:none;z-index:8}
 #melding.vis{opacity:1;transform:translate(-50%,0)}
+#pil{width:44px;height:44px;border-radius:50%;background:#ffd23f;color:#3b2a00;font:900 26px system-ui;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+#pil[hidden]{display:none}
 #hint{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(0,0,0,.6);border-radius:12px;padding:6px 12px;font-weight:800;font-size:16px;pointer-events:none;z-index:6}
 #hint:empty{display:none}
 #bobler{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
@@ -67,7 +69,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
 <div id="hud" hidden>
   <div class="panel">
     <div class="rad"><span class="chip" id="liv" aria-label="Liv"></span><span class="chip" id="epler"></span><span class="chip" id="venner"></span></div>
-    <div id="maal" role="status" aria-live="polite"></div>
+    <div class="rad"><div id="maal" role="status" aria-live="polite"></div><div id="pil" aria-hidden="true" hidden>⬆</div></div>
   </div>
   <div id="hoyre"><a class="rund" id="evnAvslutt" href="../../" aria-label="Avslutt" style="display:none">🚪</a></div>
 </div>
@@ -96,7 +98,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
     </div>
     <button class="stor evn-start" id="startBtn" type="button">▶ Start</button>
     <a class="evn-tilbake" id="evnTilbake" href="../../" hidden>← Tilbake til EVN Studio</a>
-    <div class="evn-ver" id="versjon">Versjon 0.1.0 · prototype</div>
+    <div class="evn-ver" id="versjon">Versjon 0.2.0 · prototype</div>
   </div>
 </div>
 
@@ -116,7 +118,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
   </div>
 </div>
 <script>
-window.PL_VERSJON = '0.1.0';
+window.PL_VERSJON = '0.2.0';
 window.addEventListener('error', function (e) { if (e && e.filename && e.filename.indexOf('statistikk') !== -1) return; var f = document.getElementById('feil'); if (f) f.classList.add('vis'); });
 window.PL_INGEN_WEBGL = (function () { try { var c = document.createElement('canvas'); return !(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return true; } })();
 if (window.PL_INGEN_WEBGL) { var b = document.getElementById('startBtn'), p = document.createElement('p'); b.hidden = true; p.style.cssText = 'font-size:18px;font-weight:800;color:#b23a1f;margin:8px 0';

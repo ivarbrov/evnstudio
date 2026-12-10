@@ -4,12 +4,12 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.1.0';
+const VERSJON = window.PL_VERSJON || '0.2.0';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'pets-landsby-test-v1' : 'pets-landsby-v1';
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer: coarse)').matches;
-const MAKS_EPLER = 10, MAKS_LIV = 5, VERDEN = 68;
+const MAKS_EPLER = 10, MAKS_LIV = 5, VERDEN = 95, LANDSBY = 30;
 
 /* ---------- Lagring ---------- */
 let s = {v: 1, tamet: false, epler: 0, reddet: []};
@@ -28,10 +28,10 @@ const renderer = new THREE.WebGLRenderer({canvas: lerret, antialias: true});
 renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9fd4f0); scene.fog = new THREE.Fog(0x9fd4f0, 35, 85);
+scene.background = new THREE.Color(0x9fd4f0); scene.fog = new THREE.Fog(0x9fd4f0, 40, 95);
 const kamera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
-scene.add(new THREE.HemisphereLight(0xdff3ff, 0x4a6b2a, 0.75));
-const sol = new THREE.DirectionalLight(0xfff2d6, 0.95);
+scene.add(new THREE.HemisphereLight(0xdff3ff, 0x4a6b2a, 0.5));
+const sol = new THREE.DirectionalLight(0xfff2d6, 0.7);
 sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024);
 Object.assign(sol.shadow.camera, {left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90});
 scene.add(sol, sol.target);
@@ -44,42 +44,81 @@ function boks(b, h, d, m) { const x = new THREE.Mesh(new THREE.BoxGeometry(b, h,
 /* ---------- Bakke, landsby og stier ---------- */
 const bakke = new THREE.Mesh(new THREE.CircleGeometry(VERDEN + 30, 64), mat(0x5f9e3a));
 bakke.rotation.x = -Math.PI / 2; bakke.receiveShadow = true; scene.add(bakke);
-const plass = new THREE.Mesh(new THREE.CircleGeometry(12, 40), mat(0x8cc152)); plass.rotation.x = -Math.PI / 2; plass.position.y = 0.01; plass.receiveShadow = true; scene.add(plass);
+const plass = new THREE.Mesh(new THREE.CircleGeometry(LANDSBY, 64), mat(0x7cb342)); plass.rotation.x = -Math.PI / 2; plass.position.y = 0.01; plass.receiveShadow = true; scene.add(plass);
 
 const hindre = [];   /* {x, z, r}: trær, steiner og hus som stopper deg */
+/* Landsbyen (Even 10.12: forslag B + C): stor plass med innsjø og bro, og ett område for hver dyregruppe */
+const INNSJO = {x: 21, z: 6, rx: 7, rz: 11};
+const OMRADER = [
+  {id: 'hest', navn: 'Hestebeite', x: -17, z: -14, farge: 0xa8d46f, skilt: '#a0703f'},
+  {id: 'bjorn', navn: 'Bjørnehula', x: 10, z: -20, farge: 0xb3a68d, skilt: '#5a4a3a'},
+  {id: 'kanin', navn: 'Kaninhagen', x: -18, z: 13, farge: 0xf5b6d0, skilt: '#c2457e'},
+  {id: 'ulv', navn: 'Ulvetårnet', x: 4, z: 20, farge: 0xbba8f0, skilt: '#5a3fa0'}
+];
+function lagSkilt(tekst, farge, x, z, rot) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 80; const k = c.getContext('2d');
+  k.fillStyle = farge; k.fillRect(0, 0, 256, 80); k.fillStyle = '#fff'; k.font = 'bold 32px sans-serif'; k.textAlign = 'center'; k.fillText(tekst, 128, 52);
+  const sk = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.75), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(c)}));
+  sk.position.set(x, 1.7, z); sk.rotation.y = rot || 0; scene.add(sk);
+  const st = boks(0.12, 1.7, 0.12, mat(0x6b3d1d)); st.position.set(x, 0.85, z - 0.05); scene.add(st);
+}
+function gjerde(x, z, b, d) {
+  for (let i = 0; i <= b; i += 2) for (const zz of [z - d / 2, z + d / 2]) { if (zz === z + d / 2 && Math.abs(i - b / 2) < 2) continue; const p = boks(0.18, 0.9, 0.18, mat(0xa0703f)); p.position.set(x - b / 2 + i, 0.45, zz); scene.add(p); }
+  for (let i = 0; i <= d; i += 2) for (const xx of [x - b / 2, x + b / 2]) { const p = boks(0.18, 0.9, 0.18, mat(0xa0703f)); p.position.set(xx, 0.45, z - d / 2 + i); scene.add(p); }
+  [z - d / 2, z + d / 2].forEach((zz, j) => { const l = boks(b, 0.12, 0.08, mat(0xb98a55)); l.position.set(x, 0.7, zz); if (j === 0) scene.add(l); });
+}
+function hus(x, z, b, d, vegg, tak) {
+  const g = new THREE.Group(); const v = boks(b, 2.2, d, mat(vegg)); v.position.y = 1.1; g.add(v);
+  const t = new THREE.Mesh(new THREE.ConeGeometry(Math.max(b, d) * 0.78, 1.6, 4), mat(tak)); t.position.y = 3; t.rotation.y = Math.PI / 4; t.castShadow = true; g.add(t);
+  const dor = boks(0.8, 1.4, 0.1, mat(0x6b3d1d)); dor.position.set(0, 0.7, d / 2 + 0.03); g.add(dor);
+  g.position.set(x, 0, z); scene.add(g); hindre.push({x, z, r: Math.max(b, d) * 0.6});
+}
 function landsby() {
-  const g = new THREE.Group();
-  const vegg = boks(4, 2.4, 3.4, mat(0xc98b4f)); vegg.position.y = 1.2; g.add(vegg);
-  const tak = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.8, 4), mat(0xb5432f)); tak.position.y = 3.3; tak.rotation.y = Math.PI / 4; tak.castShadow = true; g.add(tak);
-  const dor = boks(0.9, 1.5, 0.1, mat(0x6b3d1d)); dor.position.set(0, 0.75, 1.72); g.add(dor);
-  g.position.set(-3, 0, -7); scene.add(g); hindre.push({x: -3, z: -7, r: 2.6});
-  /* skilt */
-  const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d');
-  x.fillStyle = '#7a4a24'; x.fillRect(0, 0, 256, 96); x.fillStyle = '#fff3c4'; x.font = 'bold 30px sans-serif'; x.textAlign = 'center'; x.fillText('Pets-landsbyen', 128, 58);
-  const t = new THREE.CanvasTexture(c); 
-  const skilt = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1), new THREE.MeshBasicMaterial({map: t})); skilt.position.set(4, 1.8, 6); skilt.rotation.y = -0.4; scene.add(skilt);
-  const stolpe = boks(0.15, 1.8, 0.15, mat(0x6b3d1d)); stolpe.position.set(4, 0.9, 5.95); scene.add(stolpe);
-  /* gjerde rundt plassen, med åpninger */
-  for (let i = 0; i < 40; i++) { const v = i / 40 * Math.PI * 2; if (i % 10 < 2) continue; const p = boks(0.18, 0.9, 0.18, mat(0xa0703f)); p.position.set(Math.cos(v) * 12.5, 0.45, Math.sin(v) * 12.5); scene.add(p); }
+  /* hovedhuset og fontenen på torget */
+  hus(0, -5, 4.5, 3.6, 0xc98b4f, 0xb5432f);
+  const font = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2, 0.6, 20), mat(0xb8b8b8)); font.position.set(0, 0.3, 3); font.castShadow = true; scene.add(font);
+  const vann = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.1, 20), mat(0x7fc4ef)); vann.position.set(0, 0.62, 3); scene.add(vann);
+  hindre.push({x: 0, z: 3, r: 1.9});
+  lagSkilt('Pets-landsbyen', '#7a4a24', 4, 6, -0.3);
+  /* stier fra torget til hvert område */
+  OMRADER.forEach(o => { const l = Math.hypot(o.x, o.z); const sti = new THREE.Mesh(new THREE.PlaneGeometry(2.4, l), mat(0xd9c49a)); sti.rotation.x = -Math.PI / 2; sti.rotation.z = -Math.atan2(o.x, o.z); sti.position.set(o.x / 2, 0.02, o.z / 2); sti.receiveShadow = true; scene.add(sti); });
+  /* områdene */
+  OMRADER.forEach(o => { const f = new THREE.Mesh(new THREE.CircleGeometry(6.5, 32), mat(o.farge)); f.rotation.x = -Math.PI / 2; f.position.set(o.x, 0.03, o.z); f.receiveShadow = true; scene.add(f); });
+  const [H, B, K, U] = OMRADER;
+  gjerde(H.x, H.z, 12, 10); hus(H.x - 3.5, H.z - 2.5, 3.2, 2.6, 0x9c5b34, 0x6b3d1d); lagSkilt(H.navn, H.skilt, H.x + 4, H.z + 6, 0);
+  const hule = new THREE.Mesh(new THREE.SphereGeometry(3.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x8a8273)); hule.position.set(B.x, 0, B.z - 2); hule.castShadow = true; scene.add(hule); hindre.push({x: B.x, z: B.z - 2, r: 3});
+  const apning = new THREE.Mesh(new THREE.CircleGeometry(1.2, 16, 0, Math.PI), new THREE.MeshBasicMaterial({color: 0x241c14})); apning.position.set(B.x, 0.02, B.z + 1.15); scene.add(apning);
+  lagSkilt(B.navn, B.skilt, B.x + 4.5, B.z + 4, -0.2);
+  for (let i = 0; i < 3; i++) { const bur = boks(1.4, 1, 1.1, mat(0xf2b8d0)); bur.position.set(K.x - 3 + i * 2.2, 0.5, K.z - 2.5); scene.add(bur); hindre.push({x: K.x - 3 + i * 2.2, z: K.z - 2.5, r: 0.8}); }
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) { const g = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 5), mat(0xff8a1f)); g.position.set(K.x - 2 + j * 1, 0.18, K.z + 1 + i * 0.9); scene.add(g); }
+  lagSkilt(K.navn, K.skilt, K.x + 4.5, K.z - 4, 0.3);
+  const torn = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.6, 6, 10), mat(0xa597c9)); torn.position.set(U.x, 3, U.z + 1.5); torn.castShadow = true; scene.add(torn);
+  const tornTak = new THREE.Mesh(new THREE.ConeGeometry(1.9, 2.2, 10), mat(0x5a3fa0)); tornTak.position.set(U.x, 7.1, U.z + 1.5); tornTak.castShadow = true; scene.add(tornTak); hindre.push({x: U.x, z: U.z + 1.5, r: 1.7});
+  lagSkilt(U.navn, U.skilt, U.x - 4.5, U.z - 2, 0.2);
+  /* innsjøen med brygge og bro */
+  const sjo = new THREE.Mesh(new THREE.CircleGeometry(1, 40), mat(0x3d8fc9)); sjo.scale.set(INNSJO.rx, INNSJO.rz, 1); sjo.rotation.x = -Math.PI / 2; sjo.position.set(INNSJO.x, 0.04, INNSJO.z); scene.add(sjo);
+  const bro = boks(INNSJO.rx * 2 + 2, 0.25, 2.2, mat(0xa0703f)); bro.position.set(INNSJO.x, 0.25, INNSJO.z); scene.add(bro);
+  [-1, 1].forEach(sd => { const rek = boks(INNSJO.rx * 2 + 2, 0.12, 0.12, mat(0x6b3d1d)); rek.position.set(INNSJO.x, 0.9, INNSJO.z + sd * 1.05); scene.add(rek); });
+  for (let i = 0; i < 7; i++) { const v = i / 7 * Math.PI * 2, n = new THREE.Mesh(new THREE.CircleGeometry(0.5, 10), mat(0x4caf50)); n.rotation.x = -Math.PI / 2; n.position.set(INNSJO.x + Math.cos(v) * INNSJO.rx * 0.6, 0.06, INNSJO.z + Math.sin(v) * INNSJO.rz * 0.6); if (Math.abs(n.position.z - INNSJO.z) > 2) scene.add(n); }
 }
 landsby();
 
 /* Trær med InstancedMesh: raskt også på mobil */
 const SPESIAL = [];   /* steder uten trær */
-const EPLETRAER = [[18, 9], [-24, -16], [8, -36]].map(([x, z]) => ({x, z}));
-const HEST_HJEM = {x: 34, z: -14};
+const EPLETRAER = [[40, 20], [-42, -10], [12, -44]].map(([x, z]) => ({x, z}));
+const HEST_HJEM = {x: 48, z: -26};
 EPLETRAER.forEach(e => SPESIAL.push({x: e.x, z: e.z, r: 5}));
-SPESIAL.push({x: HEST_HJEM.x, z: HEST_HJEM.z, r: 8}, {x: 0, z: 0, r: 15});
+SPESIAL.push({x: HEST_HJEM.x, z: HEST_HJEM.z, r: 8}, {x: 0, z: 0, r: LANDSBY + 3});
 const trær = [];
-for (let i = 0; i < 900 && trær.length < 300; i++) {
-  const v = rnd() * Math.PI * 2, r = 14 + Math.sqrt(rnd()) * (VERDEN + 14 - 14);
+for (let i = 0; i < 900 && trær.length < 460; i++) {
+  const v = rnd() * Math.PI * 2, r = LANDSBY + 2 + Math.sqrt(rnd()) * (VERDEN - LANDSBY);
   const x = Math.cos(v) * r, z = Math.sin(v) * r;
   if (SPESIAL.some(p => Math.hypot(p.x - x, p.z - z) < p.r)) continue;
   if (trær.some(t => Math.hypot(t.x - x, t.z - z) < 3.2)) continue;
   trær.push({x, z, s: 0.8 + rnd() * 0.7, gran: rnd() < 0.55});
 }
 /* tett kant så du ikke går ut av verden */
-for (let i = 0; i < 90; i++) { const v = i / 90 * Math.PI * 2, r = VERDEN + 4 + rnd() * 3; trær.push({x: Math.cos(v) * r, z: Math.sin(v) * r, s: 1.2 + rnd() * 0.5, gran: true}); }
+for (let i = 0; i < 130; i++) { const v = i / 130 * Math.PI * 2, r = VERDEN + 4 + rnd() * 3; trær.push({x: Math.cos(v) * r, z: Math.sin(v) * r, s: 1.2 + rnd() * 0.5, gran: true}); }
 function settKrone(t, f) { const m = new THREE.Matrix4(); m.compose(new THREE.Vector3(t.x, t.y * t.s, t.z), new THREE.Quaternion(), new THREE.Vector3(t.s * f, t.s * f, t.s * f)); t.inst.setMatrixAt(t.i, m); t.inst.instanceMatrix.needsUpdate = true; }
 /* Trær mellom kameraet og roboten krymper, så du alltid ser deg selv */
 function synkTrær() {
@@ -103,7 +142,7 @@ function synkTrær() {
   const busk = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.7, 0), mat(0x3f8a32), 120);
   const blomst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 6, 4), mat(0xffffff), 200);
   const farger = [0xff6fa8, 0xffe14d, 0xffffff, 0x9b7bff];
-  for (let i = 0; i < 120; i++) { const v = rnd() * 6.28, r = 13 + rnd() * (VERDEN - 13); m.compose(new THREE.Vector3(Math.cos(v) * r, 0.35, Math.sin(v) * r), q, sk.setScalar(0.7 + rnd() * 0.8)); busk.setMatrixAt(i, m); }
+  for (let i = 0; i < 120; i++) { const v = rnd() * 6.28, r = LANDSBY + 1 + rnd() * (VERDEN - LANDSBY - 1); m.compose(new THREE.Vector3(Math.cos(v) * r, 0.35, Math.sin(v) * r), q, sk.setScalar(0.7 + rnd() * 0.8)); busk.setMatrixAt(i, m); }
   for (let i = 0; i < 200; i++) { const v = rnd() * 6.28, r = 3 + rnd() * (VERDEN - 3); m.compose(new THREE.Vector3(Math.cos(v) * r, 0.12, Math.sin(v) * r), q, sk.setScalar(1)); blomst.setMatrixAt(i, m); blomst.setColorAt(i, new THREE.Color(farger[i % 4])); }
   busk.castShadow = true; scene.add(busk, blomst);
 })();
@@ -146,7 +185,7 @@ function animerDyr(g, fart, dt) {
 
 /* ---------- Spilleren: EVN-roboten ---------- */
 const spiller = new THREE.Group(); scene.add(spiller);
-const sp = {x: 0, z: 4, rot: Math.PI, liv: MAKS_LIV, skadeT: 0, rolig: 0, mixer: null, klipp: {}, aktiv: null};
+const sp = {x: 0, z: 8, rot: Math.PI, liv: MAKS_LIV, skadeT: 0, rolig: 0, mixer: null, klipp: {}, aktiv: null};
 (function () {
 if (window.PL_INGEN_WEBGL) return;
   const reserve = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.6, 10), mat(0xffd23f));
@@ -187,13 +226,16 @@ const DYRTYPER = [
   {navn: 'Gullgrevling', farge: 0xffd23f, farge2: 0x40372c, b: 0.6, h: 0.4, l: 0.9, ben: 0.3, hode: 0.45, snute: 1.3, øre: 0.15, hale: 0.3},
   {navn: 'Regnbuelama', farge: 0xffffff, farge2: 0xff6fa8, b: 0.6, h: 0.7, l: 1.1, ben: 0.9, hals: 0.8, hode: 0.45, snute: 1.2, øre: 0.4, hale: 0.25}
 ];
-const HJEM = [[-30, 22], [26, 30], [48, 10], [-46, -4], [-14, -46], [30, -44], [-40, 40], [52, -32]];
+const HJEM = [[-44, 32], [36, 44], [66, 10], [-66, -4], [-20, -64], [42, -62], [-56, 54], [70, -40]];
+/* hvilket område hvert dyr flytter til: bjørn, rev, kanin, ulv, hjort, gris, grevling, lama */
+const DYR_OMRADE = ['bjorn', 'ulv', 'kanin', 'ulv', 'hest', 'kanin', 'bjorn', 'hest'];
 const SKYGGE = 0x2b2140, SKYGGE2 = 0x1a1428;
 const dyr = DYRTYPER.map((t, i) => {
   const g = lagDyr(Object.assign({}, t, {farge: SKYGGE, farge2: SKYGGE2, oye: 0xc77dff}));
   scene.add(g);
   const reddet = s.reddet.includes(i);
-  const slot = {x: Math.cos(i / 8 * Math.PI * 2 + 0.3) * 7, z: Math.sin(i / 8 * Math.PI * 2 + 0.3) * 7 + 1};
+  const om = OMRADER.find(o => o.id === DYR_OMRADE[i]), nr = DYR_OMRADE.slice(0, i).filter(x => x === DYR_OMRADE[i]).length;
+  const slot = {x: om.x + (nr ? 2.5 : -1), z: om.z + 2 + nr};
   const d = {i, type: t, g, hjem: {x: HJEM[i][0], z: HJEM[i][1]}, slot, x: reddet ? slot.x : HJEM[i][0], z: reddet ? slot.z : HJEM[i][1], rot: rnd() * 6, fart: 0,
     tilst: reddet ? 'landsby' : 'vandrer', liv: 3, maal: null, vent: rnd() * 3, slag: 0, skyv: {x: 0, z: 0}, glimt: 0};
   const bar = document.createElement('div'); bar.className = 'livbar'; bar.innerHTML = '<i></i>'; $('bobler').appendChild(bar); d.bar = bar;
@@ -247,6 +289,16 @@ function maalTekst() {
   if (!s.tamet) return '🐴 Finn den rare hesten i skogen og gi den et eple';
   if (s.reddet.length < dyr.length) return `🌑 Hjelp skyggedyrene! ${s.reddet.length} av ${dyr.length} er snille igjen`;
   return '🏡 Alle dyrene bor i landsbyen! Oppgradering kommer snart';
+}
+function malPunkt() {
+  if (!s.tamet && s.epler === 0) { let b = null, bd = 1e9; EPLETRAER.forEach(e => { const a = Math.hypot(e.x - sp.x, e.z - sp.z); if (a < bd) { bd = a; b = e; } }); return b; }
+  if (!s.tamet) return hs;
+  return null;
+}
+function oppdaterPil() {
+  const m = malPunkt(), p = $('pil');
+  if (!m || Math.hypot(m.x - sp.x, m.z - sp.z) < 7) { p.hidden = true; return; }
+  p.hidden = false; p.style.transform = `rotate(${Math.atan2(m.x - sp.x, -(m.z - sp.z))}rad)`;
 }
 function hud() {
   $('liv').textContent = '❤️'.repeat(sp.liv) + '🤍'.repeat(MAKS_LIV - sp.liv);
@@ -308,12 +360,13 @@ $('feiringOk').addEventListener('click', () => { $('feiring').classList.remove('
 /* ---------- Bevegelse og kollisjon ---------- */
 function skyvUt(o, r) {
   for (const h of hindre) { const dx = o.x - h.x, dz = o.z - h.z, d = Math.hypot(dx, dz), min = h.r + r; if (d < min && d > 0.001) { o.x = h.x + dx / d * min; o.z = h.z + dz / d * min; } }
+  { const nx = (o.x - INNSJO.x) / INNSJO.rx, nz = (o.z - INNSJO.z) / INNSJO.rz, e = Math.hypot(nx, nz); if (e < 1 && Math.abs(o.z - INNSJO.z) > 0.9) { o.x = INNSJO.x + nx / e * INNSJO.rx; o.z = INNSJO.z + nz / e * INNSJO.rz; } }
   const d = Math.hypot(o.x, o.z); if (d > VERDEN) { o.x *= VERDEN / d; o.z *= VERDEN / d; }
 }
 function snu(a, mål, k) { let d = mål - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * Math.min(1, k); }
 function sliten() {
   melding('😴 Uff, du ble sliten! Du hviler deg i landsbyen.', 3600);
-  sp.x = 0; sp.z = 4; sp.liv = MAKS_LIV; if (s.tamet) { hs.x = 2; hs.z = 5; }
+  sp.x = 0; sp.z = 8; sp.liv = MAKS_LIV; if (s.tamet) { hs.x = 2; hs.z = 9; }
   dyr.forEach(d => { if (d.liv > 0 && d.tilst === 'jakter') { d.tilst = 'vandrer'; d.liv = 3; } });
   hud();
 }
@@ -396,7 +449,7 @@ function oppdater(dt) {
   }
   for (let i = partikler.length - 1; i >= 0; i--) { const p = partikler[i]; p.t -= dt; p.vy -= 9 * dt; p.p.position.x += p.vx * dt; p.p.position.y = Math.max(0.05, p.p.position.y + p.vy * dt); p.p.position.z += p.vz * dt; p.m.opacity = Math.min(1, p.t * 2); if (p.t <= 0) { scene.remove(p.p); partikler.splice(i, 1); } }
 
-  synkTrær();
+  synkTrær(); oppdaterPil();
   /* kamera og sol følger spilleren */
   const kd = innerWidth < innerHeight ? 15 : 12;
   kamera.position.lerp(new THREE.Vector3(sp.x, kd * 1.25, sp.z + kd * 0.8), 1 - Math.pow(0.001, dt));
@@ -418,7 +471,7 @@ function løkke(t) {
   requestAnimationFrame(løkke);
   const dt = Math.min(0.05, (t - sist) / 1000); sist = t;
   if (startet && !pauset) oppdater(dt);
-  else if (!startet) { kamera.position.set(sp.x + Math.sin(t / 6000) * 14, 10, sp.z + Math.cos(t / 6000) * 14); kamera.lookAt(0, 1, 0); sol.position.set(15, 30, 10); }
+  else if (!startet) { kamera.position.set(Math.sin(t / 7000) * 30, 22, Math.cos(t / 7000) * 30); kamera.lookAt(0, 1, 0); sol.position.set(15, 30, 10); }
   renderer.render(scene, kamera); if (startet) oppdaterBobler();
 }
 requestAnimationFrame(løkke);
@@ -453,12 +506,13 @@ window.__evnP = EVNPause({
       const sk = b / ((VERDEN + 6) * 2), px = x => b / 2 + x * sk, pz = z => h / 2 + z * sk;
       c.fillStyle = '#5f9e3a'; c.beginPath(); c.arc(b / 2, h / 2, VERDEN * sk, 0, 7); c.fill();
       c.fillStyle = '#2f6b34'; trær.forEach(t => { c.fillRect(px(t.x) - 1.5, pz(t.z) - 1.5, 3, 3); });
-      c.fillStyle = '#8cc152'; c.beginPath(); c.arc(px(0), pz(0), 12 * sk, 0, 7); c.fill();
-      const ikon = (t, x, z, st) => { c.font = `${st || 18 * Math.max(1, sk)}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, px(x), pz(z)); };
-      ikon('🏡', -3, -7); EPLETRAER.forEach(e => ikon('🍎', e.x, e.z));
-      if (!s.tamet) ikon('🐴', hs.x, hs.z);
-      dyr.forEach(d => { if (d.liv > 0 && d.tilst !== 'landsby') { c.fillStyle = '#2b2140'; c.beginPath(); c.arc(px(d.x), pz(d.z), 6 * Math.max(1, sk), 0, 7); c.fill(); } });
-      c.fillStyle = '#ffd23f'; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); c.arc(px(sp.x), pz(sp.z), 7 * Math.max(1, sk), 0, 7); c.fill(); c.stroke();
+      c.fillStyle = '#8cc152'; c.beginPath(); c.arc(px(0), pz(0), LANDSBY * sk, 0, 7); c.fill();
+      c.fillStyle = '#5aaee0'; c.beginPath(); c.ellipse(px(INNSJO.x), pz(INNSJO.z), INNSJO.rx * sk, INNSJO.rz * sk, 0, 0, 7); c.fill();
+      const ikon = (t, x, z, st) => { c.font = `${(st || 24) * Math.min(2, Math.max(1, b / 600))}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, px(x), pz(z)); };
+      ikon('🏡', 0, -5); ikon('🐴', OMRADER[0].x, OMRADER[0].z, 18); ikon('🐻', OMRADER[1].x, OMRADER[1].z, 18); ikon('🐰', OMRADER[2].x, OMRADER[2].z, 18); ikon('🐺', OMRADER[3].x, OMRADER[3].z, 18); EPLETRAER.forEach(e => ikon('🍎', e.x, e.z));
+      if (!s.tamet) ikon('❓', hs.x, hs.z);
+      dyr.forEach(d => { if (d.liv > 0 && d.tilst !== 'landsby') { c.fillStyle = '#2b2140'; c.beginPath(); c.arc(px(d.x), pz(d.z), 6 * Math.min(2, Math.max(1, b / 600)), 0, 7); c.fill(); } });
+      c.fillStyle = '#ffd23f'; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); c.arc(px(sp.x), pz(sp.z), 8 * Math.min(2, Math.max(1, b / 600)), 0, 7); c.fill(); c.stroke();
     }
   }
 });

@@ -16,6 +16,13 @@ Ingen EVN Game Template er implementert ennå, så fellesblokkene er kopiert uen
 
 Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.
 
+## Versjon 0.2.0 – større landsby (Even: forslag B + C)
+
+- Landsbyplassen er 30 m i radius (før 12), og verden er 95 m (før 68).
+- Innsjø med bro, fontene på torget og fire dyreområder: Hestebeite, Bjørnehula, Kaninhagen og Ulvetårnet.
+- Hvert reddet dyr flytter til sitt eget område.
+- En gul pil viser veien til nærmeste epletre eller til hesten.
+
 ## Neste ideer
 - Oppgradere landsbyen (hus til dyrene).
 - Flere rare dyr med egen yndlingsmat.
