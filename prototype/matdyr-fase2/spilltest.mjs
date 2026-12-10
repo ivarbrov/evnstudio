@@ -97,6 +97,27 @@ const f = await ev(`(async () => { localStorage.removeItem('evn-matdyr-gard-prot
   ut.sisteUte = Math.max(...forste.map(a => (info.get(a) || {}).ute ?? 999)); ut.fast = +ut.fast.toFixed(1); return ut; })()
 `);
 ok('åkeren: 14 matdyr kommer ut forbi roboten i porten, uten gjerdebrudd, fastlåsing eller fjerning inne (' + JSON.stringify(f) + ')', f.sisteUte < 60 && f.brudd === 0 && f.inneFjernet === 0 && f.fast < 5);
+// Magneten (Even 10.12.2026): kjøpes i panelet, lagres, og drar matdyr innenfor rekkevidden til roboten på åkeren
+const mg = await ev(`(async () => { localStorage.removeItem('evn-matdyr-gard-proto'); EVNVis({ fane: 'spill' }); await new Promise(r => setTimeout(r, 200));
+  const I = EVNIntern, P = EVNProto, ut = {}, st = n => { for (let i = 0; i < n; i++) { EVNSteg(1 / 30); I.krok.steg(1 / 30, i / 30); } };
+  P.sett({ v: 1, penger: 600, gard: { niva: 1 }, plassNiva: 0, base: [], disc: [] }); st(2); const R = I.robot();
+  R.position.set(0, 0.45, 40); st(2); ut.avUtenMagnet = !P.magnetPaa();
+  P.kjopMagnet(); ut.niva1 = P.S().magnet === 1 && P.S().penger === 100 && JSON.parse(localStorage.getItem(P.NOKKEL)).magnet === 1;
+  P.kjopMagnet(); ut.forLitePenger = P.S().magnet === 1 && P.S().penger === 100;
+  ut.rensUgyldig = P.rens({ v: 1, gard: { niva: 1 }, magnet: 9 }).magnet === 0 && P.rens({ v: 1, gard: { niva: 1 } }).magnet === 0;
+  P.S().penger = 1e6; R.position.set(0, 0.45, 40); st(2); ut.paa = P.magnetPaa() && P.magnetRing().visible && Math.abs(P.magnetRing().scale.x - P.MAGNET[1].r) < 1e-6;
+  P.slippNed(508, [4, 40]); const a = P.felt()[P.felt().length - 1]; P.slippNed(127, [16, 40]); const b = P.felt()[P.felt().length - 1];
+  for (const x of [a, b]) { x.tid = 0; x.alder = 30; }   // begge vil egentlig ut av åkeren
+  let maksB = 0; for (let k = 0; k < 8; k++) { st(30); maksB = Math.max(maksB, b.magnet ? 1 : 0); }
+  const d = q => Math.hypot(q.g.position.x - R.position.x, q.g.position.z - R.position.z);
+  ut.aNaer = +d(a).toFixed(2); ut.aBlir = a.tilstand === 'gaa' && d(a) < 3.2; ut.bUtenfor = maksB === 0;
+  const h = P.finnHandling(); ut.kanTa = !!h && h.t === 'ta';
+  P.gjorHandling(); st(2); ut.avNaarBaerer = !!P.bar() && !P.magnetPaa() && !P.magnetRing().visible;
+  R.position.set(12, 0.45, 12); st(2); ut.avPaaTunet = !P.magnetPaa();
+  ut.knapp = document.getElementById('bMagnet').textContent;
+  R.position.set(0, 0.45, 40); st(2); P.gjorHandling(); st(2); ut.sluppet = !P.bar(); return ut; })()
+`);
+ok('magneten: kjøpes og lagres, drar matdyr innenfor rekkevidden til roboten, virker ikke utenfor åkeren eller når roboten bærer (' + JSON.stringify(mg) + ')', mg.avUtenMagnet && mg.niva1 && mg.forLitePenger && mg.rensUgyldig && mg.paa && mg.aBlir && mg.bUtenfor && mg.kanTa && mg.avNaarBaerer && mg.avPaaTunet && /🧲/.test(mg.knapp) && mg.sluppet);
 // Basen: bær et matdyr inn på gården, trykk på en ledig plass i 2. etasje, og bruk «første ledige» fra bakken.
 const g = await ev(`(async () => { localStorage.removeItem('evn-matdyr-gard-proto'); EVNVis({ fane: 'spill' }); await new Promise(r => setTimeout(r, 200));
   const I = EVNIntern, P = EVNProto, ut = {}, st = n => { for (let i = 0; i < n; i++) { EVNSteg(1 / 30); I.krok.steg(1 / 30, i / 30); } };

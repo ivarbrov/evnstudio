@@ -421,3 +421,21 @@ Uten flagget er fordelingen, lagringen og spillet som før. B3 (uendrede sjelden
 - `tobein-hals.png` er oppdatert.
 
 - Even 29.11.2026 om flamingohodene som sitter litt nede i maten: «Dette er ok».
+
+## Magnet (Even 10.12.2026)
+Even valgte magneten som første måte å gjøre innsamlingen morsommere på.
+- **Kjøp:** Knappen 🧲 i panelet kjøper magneten, og trykker du igjen, blir den sterkere. Det er fem nivåer, og nivået lagres som `magnet` (0–5). En ugyldig verdi blir 0.
+- **Slik virker den:** Står roboten på bakken inne på åkeren og ikke bærer noe, går alle matdyr innenfor rekkevidden til roboten. De venter rundt 2 m unna og prøver ikke å gå ut så lenge magneten holder dem. En blå ring på bakken viser hvor langt magneten når.
+- **Rekkevidde og pris (forslag):**
+
+  | Nivå | Rekkevidde | Pris |
+  |---|---|---|
+  | 1 | 5 m | 💰 500 |
+  | 2 | 6,5 m | 💰 5 000 |
+  | 3 | 8 m | 💰 50 000 |
+  | 4 | 9,5 m | 💰 500 000 |
+  | 5 | 11 m | 💰 5 mill |
+
+  Prisene er ikke godkjent. En voksen må godkjenne dem før magneten kan komme inn i det ekte spillet.
+- **Test:** «magneten» i `spilltest.mjs` sjekker kjøp, lagring, ugyldig verdi, at matdyr innenfor rekkevidden kommer til roboten og kan tas med, at matdyr utenfor ikke påvirkes, og at magneten er av når roboten bærer noe eller står på tunet.
+- **Bilde:** `magnet.png`.

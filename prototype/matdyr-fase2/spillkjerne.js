@@ -9,6 +9,9 @@
   // ?fordeling=c (alternativ C): egen testlagring. Standardlagringen leses bare én gang for å migreres, og skrives aldri.
   const ERC = FORDELING === 'c', NOKKEL_STD = 'evn-matdyr-gard-proto';
   const NOKKEL = ERC ? 'evn-matdyr-gard-proto-c' : NOKKEL_STD, MAKS = 10;
+  // Magneten (Even 10.12.2026): matdyr i nærheten går til roboten når den står på åkeren uten å bære noe. Sterkere for hvert nivå.
+  // r = rekkevidde i meter. Prisene er et forslag og må godkjennes av en voksen før de brukes i det ekte spillet.
+  const MAGNET = [{ r: 0, p: 0 }, { r: 5, p: 500 }, { r: 6.5, p: 5000 }, { r: 8, p: 50000 }, { r: 9.5, p: 500000 }, { r: 11, p: 5e6 }];
   // Matdyr som har ferdig 3D-figur (ID → indeks i I.NOKLER). Croissantrev er bare en stiltest uten ID.
   const FIGUR = { 127: 0, 508: 1, 700: 2, 259: 4 };
   const fmt = n => { n = Math.floor(n); return n >= 1e9 ? +(n / 1e9).toFixed(1) + ' mrd' : n >= 1e6 ? +(n / 1e6).toFixed(1) + ' mill' : n.toLocaleString('nb-NO'); };
@@ -16,7 +19,7 @@
   const navn = ci => COMBOS[ci].navn;
 
   // =================== Tilstand og lagring ===================
-  const ny = () => Object.assign({ v: 1, penger: 60, gard: { niva: 1 }, plassNiva: 0, base: [], disc: [], bestilling: 15 }, ERC ? { fordeling: 'c', arv: {} } : {});
+  const ny = () => Object.assign({ v: 1, penger: 60, gard: { niva: 1 }, plassNiva: 0, magnet: 0, base: [], disc: [], bestilling: 15 }, ERC ? { fordeling: 'c', arv: {} } : {});
   let S = ny();
   const tak = s => GARDSNIVA[s.gard.niva].tak;
   const plasserApne = (s = S) => Math.min(4 + 2 * s.plassNiva, tak(s));
@@ -29,6 +32,7 @@
     o.base = (Array.isArray(s.base) ? s.base : []).slice(0, plasserApne(o)).map(v => Number.isInteger(v) && v >= 0 && v < COMBOS.length ? v : -1);
     o.disc = (Array.isArray(s.disc) ? s.disc : []).filter(v => Number.isInteger(v) && v >= 0 && v < COMBOS.length);
     o.bestilling = [0, 10, 15].includes(s.bestilling) ? s.bestilling : 15;
+    o.magnet = Number.isInteger(s.magnet) && s.magnet >= 0 && s.magnet < MAGNET.length ? s.magnet : 0;
     if (Number.isFinite(s.kasse) && s.kasse > 0) o.kasse = Math.min(s.kasse, 1e15);   // penger som venter i innsamlingssonen
     if (ERC) {   // arvet kategori per plass (streng bestefarsregel). Bare gyldige avvik fra den nye tabellen beholdes.
       const a = s.arv && typeof s.arv === 'object' && !Array.isArray(s.arv) ? s.arv : {};
@@ -281,13 +285,33 @@
     return null;
   }
   let dyttMelding = 0;
+  // Magneten virker når roboten står på bakken inne på åkeren og ikke bærer noe
+  function magnetPaa() { const r = I.robot && I.robot(), e = eng(); return S.magnet > 0 && !bar && !!r && r.position.y < 1 && I.fane() === 'spill' && r.position.x > e.x0 && r.position.x < e.x1 && r.position.z > e.z0 && r.position.z < e.z1; }
+  // Blå ring på bakken viser hvor langt magneten når
+  const magnetRing = new T.Mesh(new T.RingGeometry(0.93, 1, 72), new T.MeshBasicMaterial({ color: 0x5cc8ff, transparent: true, opacity: 0.55, depthWrite: false, side: T.DoubleSide }));
+  magnetRing.rotation.x = -Math.PI / 2; magnetRing.visible = false; magnetRing.renderOrder = 5; feltG.add(magnetRing);
+  function oppdaterMagnet(t) {
+    const paa = magnetPaa(); magnetRing.visible = paa; if (!paa) return;
+    const rp = I.robot().position, mR = MAGNET[S.magnet].r; magnetRing.position.set(rp.x, 0.06, rp.z); magnetRing.scale.setScalar(mR);
+    magnetRing.material.opacity = 0.4 + 0.2 * Math.sin(t * 4);
+  }
+  function kjopMagnet() {
+    const l = S.magnet; if (l >= MAGNET.length - 1) return melding('🧲 Magneten er så sterk som den kan bli!');
+    const pr = MAGNET[l + 1].p; if (S.penger < pr) return melding('💰 Du mangler ' + fmt(pr - S.penger) + ' for ' + (l ? 'en sterkere magnet.' : 'magneten.'));
+    S.penger -= pr; S.magnet = l + 1; lagre(); oppdaterPanel();
+    melding(l ? '🧲 Magneten er sterkere! Den når nå ' + fmt(MAGNET[l + 1].r) + ' meter.' : '🧲 Du har en magnet! Gå ut på åkeren, så kommer matdyrene i nærheten til deg.', 5);
+  }
   function oppdaterFelt(dt, t) {
     // Høyst 14 matdyr på åkeren. De som er på vei bort i landskapet, teller ikke.
     if ((nesteRegn -= dt) <= 0 && felt.filter(a => a.tilstand === 'gaa' || a.tilstand === 'fall').length < 14) { slippNed(trekk()); nesteRegn = 1.2 + Math.random() * 0.8; }
     dyttMelding -= dt;
     const e = eng(), po = port(), r = I.robot && I.robot(), rp = r && r.position.y < 1 ? r.position : null, faste = fasteHindre();
+    const mR = magnetPaa() ? MAGNET[S.magnet].r : 0;
     for (const a of [...felt]) {
       a.alder += dt; const p = a.g.position; if (a.topp) a.topp.oppdater(t);
+      // Magneten: et matdyr på åkeren innenfor rekkevidden vil ikke ut, men går til roboten og venter der
+      a.magnet = mR > 0 && a.tilstand === 'gaa' && !a.hopp && lovlig(p.x, p.z) && Math.hypot(rp.x - p.x, rp.z - p.z) < mR;
+      if (a.magnet) { a.tid = Math.max(a.tid, a.alder); a.beite = 0; }
       if (a.tilstand === 'fall') { p.y -= dt * 16; if (p.y <= 0) { p.y = 0; a.tilstand = 'gaa'; } continue; }
       // Et matdyr som er sluppet på tunet (utenfor åkeren) blir stående. Etter 4 minutter krymper det bort der.
       if (a.tilstand === 'gaa' && !a.hopp && !lovlig(p.x, p.z)) { a.vFaktisk = 0; if (a.alder > 240) a.tilstand = 'krymp'; else { animer(a, t, false); continue; } }
@@ -314,6 +338,7 @@
         onsket = Math.atan2(vx, vz);
         if (lyst === 0 && a.beite > 0) { a.beite -= dt; fart = 0; }   // står og beiter litt
         if (a.alder > LANG) fart *= 1.15;
+        if (a.magnet) { const d = Math.hypot(rp.x - p.x, rp.z - p.z); onsket = Math.atan2(rp.x - p.x, rp.z - p.z); fart = d < 2.2 ? 0 : a.fart * 1.3; }
       }
       // ---- Hindringer: andre matdyr, roboten og faste hindringer ----
       const hindre = faste.slice();
@@ -800,7 +825,7 @@
   let visTest = false;
   function byggPanel() {
     const p = $('panel'); p.textContent = ''; const r1 = document.createElement('div'); r1.className = 'rad';
-    const smal = innerWidth < 640; r1.append(I.knapp(smal ? '🏡 Nivå' : '🏡 Gårdsnivå', false, apneGardsniva, 'Gårdsnivå'), Object.assign(I.knapp('', false, kjopPlass), { id: 'bPlass' }), I.knapp('🧪', visTest, () => { visTest = !visTest; byggPanel(); }, 'Testvalg for prototypen'));
+    const smal = innerWidth < 640; r1.append(I.knapp(smal ? '🏡 Nivå' : '🏡 Gårdsnivå', false, apneGardsniva, 'Gårdsnivå'), Object.assign(I.knapp('', false, kjopPlass), { id: 'bPlass' }), Object.assign(I.knapp('', false, kjopMagnet, 'Magnet'), { id: 'bMagnet' }), I.knapp('🧪', visTest, () => { visTest = !visTest; byggPanel(); }, 'Testvalg for prototypen'));
     if (ERC) r1.insertBefore(I.knapp(smal ? '📖' : '📖 Matdyrboka', false, () => apneBok(), 'Matdyrboka'), r1.lastChild);
     p.append(r1);
     if (visTest) {
@@ -826,6 +851,9 @@
     const ord = innerWidth < 640 ? 'Plasser' : 'Flere plasser';
     const t = full ? (S.gard.niva >= MAKS ? '🐮 Alle åpne' : '🔒 ' + ord + ': øk nivået') : (S.penger >= pr ? '⬆️ ' + ord + ' 💰 ' + fmt(pr) : '🔒 ' + ord + ' 💰 ' + fmt(pr));
     if (b.textContent !== t) b.textContent = t;
+    const bm = $('bMagnet'); if (bm) { const m = S.magnet, maks = m >= MAGNET.length - 1, mp = maks ? 0 : MAGNET[m + 1].p;
+      const tm = maks ? '🧲 Maks' : (S.penger >= mp ? '🧲 ' : '🔒🧲 ') + (innerWidth < 640 ? '' : m ? 'Sterkere ' : 'Magnet ') + '💰 ' + fmt(mp);
+      if (bm.textContent !== tm) bm.textContent = tm; }
   }
   function kjopPlass() {
     if (plasserApne() >= tak(S)) return melding(S.gard.niva >= MAKS ? 'Alle plassene er åpne.' : '🏡 Gården er full. Øk gårdsnivået for å få plass til flere.');
@@ -867,7 +895,7 @@
     if (bar && bar.topp) bar.topp.oppdater(t); for (const tp of basePynt) tp.oppdater(t);
     if (bar && bar.flyr) flyBar(dt);
     else if (bar && r) { bar.m.position.set(r.position.x, r.position.y + 3.3, r.position.z); bar.m.rotation.y = r.rotation.y; if (bar.m.userData.fig && !I.REDUSERT) I.animerNy(bar.m.userData.fig, t, false); const i = naerPlass(r.position, true, 1.4); if (i >= 0) settInn(i); }
-    handling = r ? finnHandling() : null; visHandling(); if (r) { oppdaterMerker(t); sjekkLevFelt(t); sjekkSamle(t, dt); }
+    handling = r ? finnHandling() : null; visHandling(); oppdaterMagnet(t); if (r) { oppdaterMerker(t); sjekkLevFelt(t); sjekkSamle(t, dt); }
     if ((kortTid -= dt) <= 0) { kortTid = 0.25; oppdaterKort(); oppdaterPanel(); }
     if ((lagreTid -= dt) <= 0) { lagreTid = 5; lagre(); }
     if (meldingTid > 0 && (meldingTid -= dt) <= 0) $('melding').hidden = true;
@@ -878,5 +906,5 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) lagre(); });
 
   // For automatiske tester (lagring, oppgradering, dobbelttrykk og flere faner)
-  window.EVNProto = { SAMLE, samleOmr, iSamle, ERC, rB, incB, prisB, arvet, migrerStd, hentStandard, apneBok, gammelTestlagring, kallAktiv, kallKlart, kallFunnet, trekk, ODIN, garanti: v => (v !== undefined ? (garanti = v) : garanti), INC, PRICE, svakeste, harPlass, byttMed, apneBytte, iLevFelt, levOmr, velgPlass, ledige, forsteLedige, merker: () => merkG.children.map(c => c.userData.plass), iBasen, NOKKEL, S: () => S, sett: s => { S = rens(s) || ny(); fyllBase(); byggSpillGard(true); oppdaterKort(); oppdaterPanel(); }, lagre, lesLagret, kontroller, apneGardsniva, oppgrader, autoVelg, valg: () => valg, felt: () => felt, slippNed, bar: () => bar, finnHandling, gjorHandling, rens, plasserApne };
+  window.EVNProto = { MAGNET, kjopMagnet, magnetPaa, magnetRing: () => magnetRing, SAMLE, samleOmr, iSamle, ERC, rB, incB, prisB, arvet, migrerStd, hentStandard, apneBok, gammelTestlagring, kallAktiv, kallKlart, kallFunnet, trekk, ODIN, garanti: v => (v !== undefined ? (garanti = v) : garanti), INC, PRICE, svakeste, harPlass, byttMed, apneBytte, iLevFelt, levOmr, velgPlass, ledige, forsteLedige, merker: () => merkG.children.map(c => c.userData.plass), iBasen, NOKKEL, S: () => S, sett: s => { S = rens(s) || ny(); fyllBase(); byggSpillGard(true); oppdaterKort(); oppdaterPanel(); }, lagre, lesLagret, kontroller, apneGardsniva, oppgrader, autoVelg, valg: () => valg, felt: () => felt, slippNed, bar: () => bar, finnHandling, gjorHandling, rens, plasserApne };
 })();
