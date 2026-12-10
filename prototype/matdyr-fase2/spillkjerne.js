@@ -299,7 +299,7 @@
     const l = S.magnet; if (l >= MAGNET.length - 1) return melding('🧲 Magneten er så sterk som den kan bli!');
     const pr = MAGNET[l + 1].p; if (S.penger < pr) return melding('💰 Du mangler ' + fmt(pr - S.penger) + ' for ' + (l ? 'en sterkere magnet.' : 'magneten.'));
     S.penger -= pr; S.magnet = l + 1; lagre(); oppdaterPanel();
-    melding(l ? '🧲 Magneten er sterkere! Den når nå ' + fmt(MAGNET[l + 1].r) + ' meter.' : '🧲 Du har en magnet! Gå ut på åkeren, så kommer matdyrene i nærheten til deg.', 5);
+    melding(l ? '🧲 Magneten er sterkere! Den når nå ' + String(MAGNET[l + 1].r).replace('.', ',') + ' meter.' : '🧲 Du har en magnet! Gå ut på åkeren, så kommer matdyrene i nærheten til deg.', 5);
   }
   function oppdaterFelt(dt, t) {
     // Høyst 14 matdyr på åkeren. De som er på vei bort i landskapet, teller ikke.
@@ -825,7 +825,7 @@
   let visTest = false;
   function byggPanel() {
     const p = $('panel'); p.textContent = ''; const r1 = document.createElement('div'); r1.className = 'rad';
-    const smal = innerWidth < 640; r1.append(I.knapp(smal ? '🏡 Nivå' : '🏡 Gårdsnivå', false, apneGardsniva, 'Gårdsnivå'), Object.assign(I.knapp('', false, kjopPlass), { id: 'bPlass' }), Object.assign(I.knapp('', false, kjopMagnet, 'Magnet'), { id: 'bMagnet' }), I.knapp('🧪', visTest, () => { visTest = !visTest; byggPanel(); }, 'Testvalg for prototypen'));
+    const smal = innerWidth < 640; r1.append(I.knapp(smal ? '🏡 Nivå' : '🏡 Gårdsnivå', false, apneGardsniva, 'Gårdsnivå'), Object.assign(I.knapp('', false, kjopPlass), { id: 'bPlass' }), Object.assign(I.knapp('', false, kjopMagnet), { id: 'bMagnet' }), I.knapp('🧪', visTest, () => { visTest = !visTest; byggPanel(); }, 'Testvalg for prototypen'));
     if (ERC) r1.insertBefore(I.knapp(smal ? '📖' : '📖 Matdyrboka', false, () => apneBok(), 'Matdyrboka'), r1.lastChild);
     p.append(r1);
     if (visTest) {
@@ -852,8 +852,10 @@
     const t = full ? (S.gard.niva >= MAKS ? '🐮 Alle åpne' : '🔒 ' + ord + ': øk nivået') : (S.penger >= pr ? '⬆️ ' + ord + ' 💰 ' + fmt(pr) : '🔒 ' + ord + ' 💰 ' + fmt(pr));
     if (b.textContent !== t) b.textContent = t;
     const bm = $('bMagnet'); if (bm) { const m = S.magnet, maks = m >= MAGNET.length - 1, mp = maks ? 0 : MAGNET[m + 1].p;
-      const tm = maks ? '🧲 Maks' : (S.penger >= mp ? '🧲 ' : '🔒🧲 ') + (innerWidth < 640 ? '' : m ? 'Sterkere ' : 'Magnet ') + '💰 ' + fmt(mp);
-      if (bm.textContent !== tm) bm.textContent = tm; }
+      // QA a6aa987: kort tekst på PC så panelet ikke deler seg, og en etikett som følger teksten (nivå, pris og lås)
+      const tm = maks ? '🧲 Maks' : (S.penger >= mp ? '🧲 ' : '🔒🧲 ') + (innerWidth < 640 ? '' : m ? 'Nivå ' + (m + 1) + ' ' : 'Magnet ') + '💰 ' + fmt(mp);
+      const al = maks ? 'Magnet, nivå ' + m + ' av ' + m + ', maks' : 'Magnet' + (m ? ', nivå ' + m + '. Kjøp nivå ' + (m + 1) : '. Kjøp') + ' for ' + fmt(mp) + (S.penger >= mp ? '' : ', du har ikke råd ennå');
+      if (bm.textContent !== tm) bm.textContent = tm; if (bm.getAttribute('aria-label') !== al) { bm.setAttribute('aria-label', al); bm.title = al; } }
   }
   function kjopPlass() {
     if (plasserApne() >= tak(S)) return melding(S.gard.niva >= MAKS ? 'Alle plassene er åpne.' : '🏡 Gården er full. Øk gårdsnivået for å få plass til flere.');

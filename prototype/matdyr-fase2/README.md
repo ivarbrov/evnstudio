@@ -439,3 +439,8 @@ Even valgte magneten som første måte å gjøre innsamlingen morsommere på.
   Prisene er ikke godkjent. En voksen må godkjenne dem før magneten kan komme inn i det ekte spillet.
 - **Test:** «magneten» i `spilltest.mjs` sjekker kjøp, lagring, ugyldig verdi, at matdyr innenfor rekkevidden kommer til roboten og kan tas med, at matdyr utenfor ikke påvirkes, og at magneten er av når roboten bærer noe eller står på tunet.
 - **Bilde:** `magnet.png`.
+
+### Etter QA a6aa987 (10.12.2026)
+- Meldingen viser riktig rekkevidde med desimal, for eksempel «6,5 meter».
+- Knappen viser «🧲 Nivå N 💰 pris» på PC, og panelet holder seg på én rad. Etiketten (`aria-label` og `title`) følger nivå, pris og om du har råd.
+- Testen sjekker etiketten og meldingen.
