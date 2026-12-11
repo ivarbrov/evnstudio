@@ -1,0 +1,26 @@
+# Mixlinger
+
+Evens spill i Pokémon-stil med egne skapninger (idé 13.11.2026, tatt opp igjen 11.12.2026).
+
+## Evens valg (11.12.2026)
+- Startdyr: Froggnist (ildfrosk), Bobblopus (vannblekksprut), Kvistbamse (plantebjørn).
+- Nye Mixlinger får du ved å **fange** dem i kamp og ved å **klekke egg**.
+- Kampene er i **sanntid**. Hver Mixling har **2 trekk**.
+- 3 Mixlinger med deg, resten i leiren, og en ⭐ Utstyr beste-knapp.
+- Alt er firkantet. Verden er en jordklode med flere steder (skog, jungel, ørken, vulkan) og bosser.
+- Skogen er tett (som i 99 Nights). Kanten er **bratte fjell**, så du ser at du ikke kan gå lenger.
+
+## Versjon 0.1.0 – første spillbare prototype
+- Tett skog med Mixlinger-leiren og bål i midten, og fjell rundt hele kanten.
+- Stien nordover går til jungelen, men passet er stengt («Kommer snart!»).
+- 12 arter: 3 startdyr, 6 ville i skogen og 3 som bare kommer fra egg.
+- Elementer: ild slår plante, plante slår vann, vann slår ild (×1,5 skade).
+- Trekk 1 (💥, tast 1): nærangrep rundt hver Mixling. Trekk 2 (tast 2): skudd mot nærmeste ville Mixling.
+- Ville Mixlinger angriper roboten. Ved 30 % liv blir de svake 💫 og kan fanges (🎯 / E).
+- Egg ligger og lyser i skogen. Bær opptil 3 og gå 120 m, så klekkes de.
+- Mixlingene får XP og går opp i nivå.
+- Lagring: `mixlinger-v1` (testmodus `?test`: `mixlinger-test-v1`).
+
+Felles løsninger: EVN-PAUSE v2 (med kart) og EVN-NULLSTILL v1 kopiert uendret fra Pets-landsbyen 0.2.0 (som har dem fra Min Bondegård 0.43.0), `statistikk.js`, EVN-roboten (`ecoins/helt-robot-v2.glb`), Three.js r128 fra `vendor/`. Ingen EVN Game Template er implementert ennå.
+
+Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.
