@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.9.1';
+const VERSJON = window.PL_VERSJON || '0.9.2';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -579,7 +579,12 @@ const sp = {x: 0, z: 5, rot: Math.PI, liv: MAKS_LIV, skadeT: 0, rolig: 0, mixer:
   if (!THREE.GLTFLoader) return;
   new THREE.GLTFLoader().load('../../ecoins/helt-robot-v2.glb', gl => {
     const g = gl.scene, b0 = new THREE.Box3().setFromObject(g); g.scale.setScalar(1.7 / (b0.max.y - b0.min.y));
-    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    /* spillet tegner uten sRGB-utdata, så robotens farger gjøres om tilbake: da blir den gul (#ffcc00) og ikke brun */
+    g.traverse(o => { if (!o.isMesh) return; o.castShadow = true; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+      if (m.map) { m.map.encoding = THREE.LinearEncoding; m.map.needsUpdate = true; }
+      if (m.emissiveMap) { m.emissiveMap.encoding = THREE.LinearEncoding; m.emissiveMap.needsUpdate = true; }
+      if (m.color) m.color.convertLinearToSRGB(); if (m.emissive) m.emissive.convertLinearToSRGB();
+      if (m.name === 'Main') m.color.setHex(0xffcc00); if (m.metalness !== undefined) m.metalness = Math.min(m.metalness, 0.15); m.needsUpdate = true; }); });
     spiller.remove(reserve); spiller.add(g);
     sp.mixer = new THREE.AnimationMixer(g); gl.animations.forEach(a => { sp.klipp[a.name] = a; }); robotAnim('Idle');
   }, undefined, () => {});

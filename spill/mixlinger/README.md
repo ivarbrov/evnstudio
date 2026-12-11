@@ -78,3 +78,6 @@ Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.
 
 ## Versjon 0.9.1 – nisseluer (Even 11.12: «vi må ha hatter på dyrene», «julehatt nå»)
 - Alle fem jule-Mixlingene har nisselue.
+
+## Versjon 0.9.2 – gul robot (Even 11.12: «kan vi bli gule i stedet for brun robot»)
+- Roboten så brun ut fordi spillet tegner uten sRGB-utdata og robotens metallglans ble mørk uten miljølys. Fargene i robotmodellen gjøres nå om ved innlasting, og hovedfargen er EVN-gul (#ffcc00). Selve modellfila er ikke endret.
