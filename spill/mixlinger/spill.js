@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.10.0';
+const VERSJON = window.PL_VERSJON || '0.11.0';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -103,7 +103,7 @@ const STEDER = {
   skog: {navn: 'Skogen', ikon: '🌲', apen: true, himmel: 0x6f9a86, bakke: ['#467a30', 85], gran: 0.65, palme: 0, lov: [0x1f4a1c, 0x6fae48], frø: 0,
     ville: ['gnistmus', 'glodrev', 'pyttand', 'regnsnegl', 'mosegris', 'sopphare', 'lynekorn', 'ispingvin', 'junglekong'], passTil: 'gruve'},
   jungel: {navn: 'Jungelen', ikon: '🌴', apen: true, himmel: 0x7aa872, bakke: ['#3d7a22', 100], gran: 0, palme: 0.45, lov: [0x145a1e, 0x86d24a], frø: 777,
-    ville: ['junglekong', 'junglekong', 'junglekong', 'mosegris', 'pyttand', 'regnsnegl', 'lynekorn', 'glodrev']},
+    ville: ['junglekong', 'junglekong', 'junglekong', 'mosegris', 'pyttand', 'regnsnegl', 'lynekorn', 'glodrev'], boss: {art: 'lavagorilla', x: 85, z: 85, niva: 25, liv: 700}},
   jul: {navn: 'Julelandet', ikon: '🎄', apen: true, himmel: 0xb8c8dc, bakke: ['#e6edf3', 205, 80, 18], gran: 1, palme: 0, lov: [0x1f4a1c, 0x6fae48], frø: 1225, antall: 1150,
     granF: [0x175a2c, 0xf4f8fa], jul: true, mengde: {busk: 200, stein: 140, sopp: 0, bregne: 0, gress: 0}, buskF: [0x9fb0b8, 0xf4f8fa],
     fjell: [0x8a919c, 0xc8d0da, 0xeef3f7], snogrense: 0.25,
@@ -342,7 +342,9 @@ function settRas() { const apen = STED.passTil === 'skog' || (STED.passTil === '
 })();
 
 /* Trær: tett skog med høye graner og frodige løvtrær */
+const BOSS = STED.boss || null;
 const SPESIAL = [{x: 0, z: 0, r: LEIR + 2}];
+if (BOSS) SPESIAL.push({x: BOSS.x, z: BOSS.z, r: 22});
 const trær = [];
 for (let i = 0; i < 14000 && trær.length < (STED.antall || 2300); i++) {
   const v = rnd() * Math.PI * 2, r = LEIR + 1 + Math.sqrt(rnd()) * (VERDEN - LEIR);
@@ -402,6 +404,21 @@ function synkTrær() {
   for (let i = 0; i < MG.gress; i++) { const v = rnd() * 6.28, r = 2 + rnd() * (VERDEN - 2); m.compose(new THREE.Vector3(Math.cos(v) * r, 0, Math.sin(v) * r), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), sk.setScalar(0.7 + rnd() * 0.8)); gress.setMatrixAt(i, m); }
   [busk, steiner, fot, hatt].forEach(x => { x.castShadow = true; x.receiveShadow = true; });
   scene.add(busk, steiner, fot, hatt, bregne, gress);
+})();
+
+/* Lavagorillaens fjell i jungelen (Even 11.12): en fjelltopp med glødende lavasprekker der bossen bor */
+const ARENA_R = 15;
+if (BOSS) (function () {
+  const gulv = new THREE.Mesh(new THREE.CircleGeometry(ARENA_R + 2, 48), new THREE.MeshLambertMaterial({color: 0x4a4038})); gulv.rotation.x = -Math.PI / 2; gulv.position.set(BOSS.x, 0.03, BOSS.z); gulv.receiveShadow = true; scene.add(gulv);
+  const lava = new THREE.MeshBasicMaterial({color: 0xff5a1a});
+  for (let i = 0; i < 14; i++) { const v = i / 14 * Math.PI * 2 + 0.2, r = 3 + (i % 4) * 2.8, sp_ = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 3 + (i % 3)), lava); sp_.rotation.set(-Math.PI / 2, 0, v); sp_.position.set(BOSS.x + Math.cos(v) * r, 0.05, BOSS.z + Math.sin(v) * r); scene.add(sp_); }
+  /* klipper rundt, med en åpning mot leiren */
+  const inn = Math.atan2(-BOSS.z, -BOSS.x);
+  for (let i = 0; i < 30; i++) { const v = i / 30 * Math.PI * 2; let d = v - inn; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; if (Math.abs(d) < 0.32) continue;
+    const st = stein(2 + (i % 3) * 0.8, 0x5a5048); st.scale.y = 2.2 + (i % 4) * 0.6; st.position.set(BOSS.x + Math.cos(v) * (ARENA_R + 2.5), 1.5, BOSS.z + Math.sin(v) * (ARENA_R + 2.5)); st.rotation.y = i; scene.add(st);
+    hindre.push({x: st.position.x, z: st.position.z, r: 2.2}); }
+  lagSkilt('🌋 Lavagorillaens fjell', '#8a2a1a', BOSS.x + Math.cos(inn) * (ARENA_R + 6) + 3, BOSS.z + Math.sin(inn) * (ARENA_R + 6), -inn - Math.PI / 2, 3.6);
+  const l = new THREE.PointLight(0xff6a2a, 1, 30); l.position.set(BOSS.x, 4, BOSS.z); scene.add(l);
 })();
 
 /* Gruva: lysende krystaller og lykter */
@@ -662,7 +679,7 @@ function ledigPlass() {
   for (let n = 0; n < 60; n++) {
     const v = tilf() * Math.PI * 2, r = LEIR + 10 + Math.sqrt(tilf()) * (VERDEN - LEIR - 14);
     const x = Math.cos(v) * r, z = Math.sin(v) * r;
-    if (!hindre.some(h => Math.hypot(h.x - x, h.z - z) < h.r + 1) && Math.hypot(x - sp.x, z - sp.z) > 18) return {x, z};
+    if (!hindre.some(h => Math.hypot(h.x - x, h.z - z) < h.r + 1) && Math.hypot(x - sp.x, z - sp.z) > 18 && !(BOSS && Math.hypot(x - BOSS.x, z - BOSS.z) < 24)) return {x, z};
   }
   return {x: 30, z: 30};
 }
@@ -772,7 +789,8 @@ function treff(d, f, grunn, fra) {
   const r = skade(f, d, grunn);
   d.liv -= r.x; d.glimt = 0.25;
   if (r.tekst && !treff.tid) { treff.tid = 1.5; melding('💥 ' + r.tekst + f.a.navn + ' er sterk mot ' + EL[d.a.el].navn + '!', 1500); }
-  const a = Math.atan2(d.x - fra.x, d.z - fra.z); d.skyv.x = Math.sin(a) * 7; d.skyv.z = Math.cos(a) * 7;
+  const a = Math.atan2(d.x - fra.x, d.z - fra.z), kb = d.boss ? 0.6 : 7; d.skyv.x = Math.sin(a) * kb; d.skyv.z = Math.cos(a) * kb;
+  if (d.boss) { if (d.liv <= 0) bossSlått(d); return; }
   if (d.tilst === 'vandrer') d.tilst = 'jakter';
   if (d.liv <= d.maks * 0.3) {
     d.liv = Math.max(1, d.liv); d.tilst = 'svak'; d.svakT = 12;
@@ -781,6 +799,24 @@ function treff(d, f, grunn, fra) {
     gi_xp(1);
   }
 }
+function bossSlått(d) {
+  d.tilst = 'fanget'; ville.splice(ville.indexOf(d), 1); d.bar.remove();
+  for (let i = 0; i < 8; i++) setTimeout(() => gnister(d.x + (Math.random() - 0.5) * 4, 2, d.z + (Math.random() - 0.5) * 4, i % 2 ? 0xff5a1a : 0xffd23f, 30, 2.5), i * 120);
+  setTimeout(() => scene.remove(d.g), 500);
+  const ny = {id: s.neste++, art: 'lavagorilla', niva: 10, xp: 0}; s.mix.push(ny);
+  let tekst = '🏆 Du slo Lavagorillaen! 🦍🔥 Den ble vennen din!';
+  if (s.lag.length < MAKS_LAG) { s.lag.push(ny.id); byggLag(); } else tekst += ' Den venter i leiren.';
+  gi_xp(3);
+  lagre(); hud(); melding(tekst, 5000); bossVis(null);
+  setTimeout(() => { if (BOSS) nyBoss(); }, 180000);
+}
+function bossVis(d) {
+  let el = $('bossbar');
+  if (!el) { el = document.createElement('div'); el.id = 'bossbar'; el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'position:fixed;left:50%;top:92px;transform:translateX(-50%);width:min(420px,70vw);background:rgba(20,10,10,.85);border:3px solid #ff7a2a;border-radius:14px;padding:6px 10px;color:#fff;font:800 15px Nunito,system-ui,sans-serif;text-align:center;z-index:5;display:none';
+    el.innerHTML = '<div>🦍🔥 Lavagorillaen · Nivå 25</div><div style="height:12px;background:#3a2020;border-radius:6px;margin-top:4px;overflow:hidden"><i style="display:block;height:100%;background:linear-gradient(90deg,#ff3a1a,#ffb02a);width:100%"></i></div>'; document.body.appendChild(el); }
+  el.style.display = d ? 'block' : 'none'; if (d) el.querySelector('i').style.width = Math.max(0, d.liv / d.maks * 100) + '%';
+}
+const lavaKast = [];
 function trekk(nr) {
   if (!startet || pauset || dialog || !følgere.length) return;
   let brukt = false;
@@ -951,7 +987,7 @@ function sliten() {
   melding('😴 Uff, du ble sliten! Du hviler deg i leiren.', 3600);
   sp.x = 0; sp.z = 5; sp.liv = MAKS_LIV;
   følgere.forEach((f, i) => { f.x = 1.5 * (i - 1); f.z = 7; });
-  ville.forEach(d => { if (d.tilst === 'jakter') { d.tilst = 'vandrer'; d.liv = d.maks; } });
+  ville.forEach(d => { if (d.tilst === 'jakter') { d.tilst = 'vandrer'; d.liv = d.maks; } if (d.boss) { d.liv = d.maks; d.x = BOSS.x; d.z = BOSS.z; } });
   hud();
 }
 
@@ -1022,6 +1058,25 @@ function oppdater(dt) {
       mål = sp; v = 3.2;
       d.angrepT -= dt;
       if (ds < 1.4 && d.angrepT <= 0 && sp.skadeT <= 0) { d.angrepT = 1.2; sp.liv--; sp.skadeT = 1.4; sp.rolig = 0; gnister(sp.x, 1, sp.z, EL[d.a.el].farge, 10); hud(); if (sp.liv <= 0) sliten(); }
+    } else if (d.tilst === 'boss') {
+      const iArena = Math.hypot(sp.x - BOSS.x, sp.z - BOSS.z) < ARENA_R + 1;
+      bossVis(iArena || ds < 26 ? d : null);
+      if (iArena && følgere.length < MAKS_LAG) {
+        /* bossen er så sterk at du må ha alle 3 Mixlingene med deg */
+        const a = Math.atan2(sp.x - BOSS.x, sp.z - BOSS.z); sp.x = BOSS.x + Math.sin(a) * (ARENA_R + 3); sp.z = BOSS.z + Math.cos(a) * (ARENA_R + 3);
+        if (!d.advart) { d.advart = true; melding(`🦍🔥 BRØØØL! Lavagorillaen er nivå 25. Du må ha ${MAKS_LAG} Mixlinger med deg (🐾) for å slåss!`, 4200); setTimeout(() => { d.advart = false; }, 5000); }
+      }
+      if (iArena && følgere.length >= MAKS_LAG) {
+        mål = ds > 3.2 ? sp : null; v = 2.6;
+        d.angrepT -= dt; d.kastT -= dt;
+        if (ds < 5 && d.angrepT <= 0) { d.angrepT = 2.6; d.slag = 0.5;
+          for (let i = 0; i < 16; i++) { const vv = i / 16 * Math.PI * 2; gnister(d.x + Math.cos(vv) * 3.5, 0.3, d.z + Math.sin(vv) * 3.5, 0xff5a1a, 2, 1.5); }
+          if (ds < 4.5 && sp.skadeT <= 0) { sp.liv -= 2; sp.skadeT = 1.4; sp.rolig = 0; hud(); melding('💥 Lavagorillaen slo i bakken!', 1200); if (sp.liv <= 0) { sp.liv = 0; sliten(); } } }
+        if (ds >= 5 && d.kastT <= 0) { d.kastT = 3.2;
+          const k = new THREE.Mesh(new THREE.DodecahedronGeometry(0.6, 0), new THREE.MeshBasicMaterial({color: 0xff5a1a})); k.position.set(d.x, 4, d.z); scene.add(k);
+          lavaKast.push({k, fra: {x: d.x, z: d.z}, til: {x: sp.x, z: sp.z}, t: 0}); }
+      } else { mål = Math.hypot(d.x - BOSS.x, d.z - BOSS.z) > 1 ? d.hjem : null; v = 2; if (!iArena) { d.liv = Math.min(d.maks, d.liv + d.maks * 0.05 * dt); } }
+      if (d.slag > 0) { d.slag -= dt; d.g.userData.kropp.position.y = Math.sin(d.slag / 0.5 * Math.PI) * 1.2; }
     } else if (d.tilst === 'svak') {
       d.svakT -= dt;
       if (d.svakT <= 0) { d.tilst = 'jakter'; d.liv = d.maks * 0.6; if (d.svakBoble) { fjernBoble(d.svakBoble); d.svakBoble = null; } }
@@ -1031,11 +1086,18 @@ function oppdater(dt) {
     }
     if (mål) { const dx = mål.x - d.x, dz = mål.z - d.z, a = Math.hypot(dx, dz); if (a > 0.3) { d.x += dx / a * v * dt; d.z += dz / a * v * dt; d.rot = snu(d.rot, Math.atan2(dx, dz), dt * 6); d.fart = v; } else d.fart = 0; } else d.fart = 0;
     d.x += d.skyv.x * dt; d.z += d.skyv.z * dt; d.skyv.x *= Math.pow(0.02, dt); d.skyv.z *= Math.pow(0.02, dt);
-    skyvUt(d, 0.5);
+    skyvUt(d, d.boss ? 1.6 : 0.5);
+    if (d.boss) { const r = Math.hypot(d.x - BOSS.x, d.z - BOSS.z); if (r > ARENA_R - 2) { d.x = BOSS.x + (d.x - BOSS.x) / r * (ARENA_R - 2); d.z = BOSS.z + (d.z - BOSS.z) / r * (ARENA_R - 2); } }
     d.g.position.set(d.x, 0, d.z); d.g.rotation.y = d.rot; animerDyr(d.g, d.fart, dt);
     d.g.userData.kropp.rotation.z = d.tilst === 'svak' || d.tilst === 'fanget' ? 0.5 : 0;
     if (d.glimt > 0) { d.glimt -= dt; d.g.userData.m.emissive.setHex(d.glimt > 0 ? 0x803030 : 0); }
   });
+
+  /* lavakast fra bossen: flyr i en bue og treffer der roboten sto */
+  for (let i = lavaKast.length - 1; i >= 0; i--) { const L = lavaKast[i]; L.t += dt / 1.1; const t = Math.min(1, L.t);
+    L.k.position.set(L.fra.x + (L.til.x - L.fra.x) * t, 4 + Math.sin(t * Math.PI) * 6 - t * 4, L.fra.z + (L.til.z - L.fra.z) * t); L.k.rotation.x += dt * 6;
+    if (t >= 1) { scene.remove(L.k); lavaKast.splice(i, 1); gnister(L.til.x, 0.4, L.til.z, 0xff5a1a, 18, 1.5);
+      if (Math.hypot(sp.x - L.til.x, sp.z - L.til.z) < 1.8 && sp.skadeT <= 0) { sp.liv--; sp.skadeT = 1.4; sp.rolig = 0; hud(); if (sp.liv <= 0) sliten(); } } }
 
   /* prosjektiler */
   for (let i = skudd.length - 1; i >= 0; i--) {
@@ -1070,7 +1132,7 @@ const v3 = new THREE.Vector3();
 function tilSkjerm(x, y, z, el) { v3.set(x, y, z).project(kamera); if (v3.z > 1 || Math.abs(v3.x) > 1.2 || Math.abs(v3.y) > 1.2) { el.style.display = 'none'; return; } el.style.display = ''; el.style.transform = `translate(${(v3.x + 1) / 2 * innerWidth}px,${(1 - v3.y) / 2 * innerHeight}px) translate(-50%,-100%)`; }
 function oppdaterBobler() {
   bobler.forEach(b => { if (!b.vis) { b.el.style.display = 'none'; return; } tilSkjerm(b.obj.position.x, b.hoyde, b.obj.position.z, b.el); });
-  ville.forEach(d => { if (avst(d, sp) > 22) { d.bar.style.display = 'none'; return; } tilSkjerm(d.x, d.g.userData.hoyde * 1.5 + 0.6, d.z, d.bar); d.bar.firstChild.style.width = Math.max(0, d.liv / d.maks * 100) + '%'; d.bar.firstChild.style.background = d.tilst === 'svak' || d.tilst === 'fanget' ? '#ffd23f' : '#ff5c5c'; });
+  ville.forEach(d => { if (d.boss || avst(d, sp) > 22) { d.bar.style.display = 'none'; return; } tilSkjerm(d.x, d.g.userData.hoyde * 1.5 + 0.6, d.z, d.bar); d.bar.firstChild.style.width = Math.max(0, d.liv / d.maks * 100) + '%'; d.bar.firstChild.style.background = d.tilst === 'svak' || d.tilst === 'fanget' ? '#ffd23f' : '#ff5c5c'; });
 }
 
 /* ---------- Løkke ---------- */
@@ -1083,6 +1145,14 @@ function løkke(t) {
   renderer.render(scene, kamera); if (startet) oppdaterBobler();
 }
 for (let i = 0; i < VILL_ANTALL; i++) nyVill(VILLE[i % VILLE.length]);
+function nyBoss() {
+  const a = ARTER[BOSS.art], g = lagDyr(a.kropp, a.el); g.scale.setScalar(4); scene.add(g);
+  const d = {art: BOSS.art, a, g, niva: BOSS.niva, maks: BOSS.liv, liv: BOSS.liv, x: BOSS.x, z: BOSS.z, hjem: {x: BOSS.x, z: BOSS.z}, rot: 0, fart: 0, tilst: 'boss', boss: true, skyv: {x: 0, z: 0}, glimt: 0, angrepT: 2, kastT: 3};
+  const bar = document.createElement('div'); bar.className = 'livbar'; bar.innerHTML = '<i></i><span></span>'; $('bobler').appendChild(bar); d.bar = bar; bar.style.display = 'none';
+  bar.lastChild.textContent = '👑 BOSS · Nivå ' + BOSS.niva;
+  g.position.set(d.x, 0, d.z); ville.push(d); return d;
+}
+if (BOSS) nyBoss();
 for (let i = 0; i < 9; i++) nyttEgg();
 requestAnimationFrame(løkke);
 spiller.position.set(sp.x, 0, sp.z);
@@ -1124,7 +1194,7 @@ window.__evnP = EVNPause({
       c.fillStyle = '#7a9a4a'; c.beginPath(); c.arc(px(0), pz(0), LEIR * sk, 0, 7); c.fill();
       c.fillStyle = '#8a7350'; c.fillRect(px(-1.5), pz(-VERDEN), 3 * sk, (VERDEN - LEIR) * sk);
       const ikon = (t, x, z, st) => { c.font = `${(st || 22) * f}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, px(x), pz(z)); };
-      ikon('🏕️', 0, 0); ikon('🌍', KLODE.x, KLODE.z, 18); ikon('⛰️', 0, -VERDEN - 6);
+      ikon('🏕️', 0, 0); ikon('🌍', KLODE.x, KLODE.z, 18); if (BOSS) ikon('🌋', BOSS.x, BOSS.z, 26); ikon('⛰️', 0, -VERDEN - 6);
       eggSteder.forEach(e => ikon('🥚', e.x, e.z, 16));
       ville.forEach(d => ikon(d.a.ikon, d.x, d.z, 14));
       c.fillStyle = '#ffd23f'; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); c.arc(px(sp.x), pz(sp.z), 8 * f, 0, 7); c.fill(); c.stroke();
@@ -1137,5 +1207,5 @@ EVNNullstill({
   plasser: el => { $('startBtn').after(el); }, vis: () => !startet
 });
 /* Testkrok for automatiske tester (bare med ?test) */
-if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag, lagDyr, ARTER, scene, kamera, PASS, VERDEN, apneReise, lukkReise, reisTil, STED, KLODE};
+if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag, lagDyr, ARTER, scene, kamera, PASS, VERDEN, BOSS, apneReise, lukkReise, reisTil, STED, KLODE};
 })();

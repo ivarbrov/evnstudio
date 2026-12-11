@@ -87,3 +87,9 @@ Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.
 - Steinraset nord i skogen er inngangen til ⛏️ Gruva. Bare Lavagorillaen kan knuse det, og den må være med deg. Når det er knust, er gruva åpen for alltid (`gruveApen` i lagringen) og kan også velges på jordkloden.
 - Gruva: mørk hule med stalagmitter, lysende krystaller, skinner, gruvevogn og lykter. Gå ut samme vei for å komme tilbake til skogen.
 - Ny Mixling: 💎 Krystallmus (is), som bare lever i gruva.
+
+## Versjon 0.11.0 – Lavagorilla-boss i jungelen (Even 11.12: «i jungelen kan vi også få Lavagorillaen, den er en boss på fjellet i jungelen, veldig kraftig, alle dine pets må være på, nivå 25»)
+- 🌋 Lavagorillaens fjell: en fjelltopp med klipper og glødende lavasprekker i jungelen, med åpning mot leiren og skilt.
+- Bossen er en kjempestor Lavagorilla på nivå 25 med 700 liv og egen livbar øverst. Den slår i bakken (2 ❤️) når du er nær, og kaster lavaklumper når du er langt unna (1 ❤️).
+- Du må ha alle 3 Mixlingene med deg. Ellers brøler den og dytter deg ut.
+- Slår du den, får du en Lavagorilla på nivå 10. Bossen kommer tilbake etter 3 minutter. Går du ut av fjellet, får bossen livet sitt tilbake.
