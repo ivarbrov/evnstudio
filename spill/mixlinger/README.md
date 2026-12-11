@@ -33,6 +33,14 @@ Evens spill i Pokémon-stil med egne skapninger (idé 13.11.2026, tatt opp igjen
 - Pigger, horn, støttenner, vinger og flammer fra 0.2 beholdes. Egne figurer, ingen kopier.
 - Verden (trær, fjell, leir) er uendret.
 
+## Versjon 0.4.0 – realistisk verden (Even 11.12)
+- Ingen klosser i verden lenger: graner med lag på lag, frodige løvtrær, busker, steiner, sopp, bregner og gress.
+- Kuppeltelt med stenger og bardun, bål med steinring og kubber, stokk og vedstabel i leiren.
+- Fjellene er ujevne klipper med snø på toppen. Steinras stenger veien til jungelen.
+- Egg, skudd og fangeboble er runde. Laget går ved siden av roboten, så det aldri skjuler den.
+- Naturen er laget med egne enkle hjelpere i samme stil som Min Bondegård, fordi felles EVN-NATUR bare er en plan.
+- Ytelse er ikke målt på ekte mobil.
+
 Felles løsninger: EVN-PAUSE v2 (med kart) og EVN-NULLSTILL v1 kopiert uendret fra Pets-landsbyen 0.2.0 (som har dem fra Min Bondegård 0.43.0), `statistikk.js`, EVN-roboten (`ecoins/helt-robot-v2.glb`), Three.js r128 fra `vendor/`. Ingen EVN Game Template er implementert ennå.
 
 Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.
