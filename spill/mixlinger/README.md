@@ -81,3 +81,9 @@ Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.
 
 ## Versjon 0.9.2 – gul robot (Even 11.12: «kan vi bli gule i stedet for brun robot»)
 - Roboten så brun ut fordi spillet tegner uten sRGB-utdata og robotens metallglans ble mørk uten miljølys. Fargene i robotmodellen gjøres nå om ved innlasting, og hovedfargen er EVN-gul (#ffcc00). Selve modellfila er ikke endret.
+
+## Versjon 0.10.0 – gruva og større verden (Even 11.12: «fiks steinraset til gruvebiom og mye større plass», «vi trenger Lavagorillaen for å åpne steinraset»)
+- Verden er nesten dobbelt så bred (radius 90 → 170 m) i alle steder, med flere trær, ville Mixlinger (30) og egg (9).
+- Steinraset nord i skogen er inngangen til ⛏️ Gruva. Bare Lavagorillaen kan knuse det, og den må være med deg. Når det er knust, er gruva åpen for alltid (`gruveApen` i lagringen) og kan også velges på jordkloden.
+- Gruva: mørk hule med stalagmitter, lysende krystaller, skinner, gruvevogn og lykter. Gå ut samme vei for å komme tilbake til skogen.
+- Ny Mixling: 💎 Krystallmus (is), som bare lever i gruva.

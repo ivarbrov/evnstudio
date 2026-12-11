@@ -4,12 +4,12 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.9.2';
+const VERSJON = window.PL_VERSJON || '0.10.0';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
 const TOUCH = matchMedia('(pointer: coarse)').matches;
-const MAKS_LIV = 5, VERDEN = 90, LEIR = 11, MAKS_LAG = 3, MAKS_EGG = 3, EGG_METER = 120;
+const MAKS_LIV = 5, VERDEN = 170, LEIR = 11, MAKS_LAG = 3, MAKS_EGG = 3, EGG_METER = 120;
 
 /* ---------- Mixling-artene ---------- */
 /* element: ild slår plante og is, plante slår vann, vann slår ild, lyn slår vann, is slår plante, mørke slår lyn (0.6: lyn, is og mørke) */
@@ -75,6 +75,9 @@ const ARTER = {
     kropp: {form: 'pingvin', farge: 0x23283a, farge2: 0xd92a2a, b: 0.65, h: 0.85, l: 0.6, ben: 0.15, hode: 0.6, vinger: 1, lue: 1}},
   stjerneugle: {jul: true, navn: 'Stjerneugle', ikon: '⭐', el: 'lyn', t: ['Stjerneskudd', 'Juleglans'],
     kropp: {form: 'ugle', farge: 0xffe14d, farge2: 0xd92a2a, b: 0.75, h: 0.9, l: 0.7, ben: 0.2, hode: 0.75, vinger: 1, skjerf: 0xd92a2a, lue: 1}},
+  /* 0.10 (Even 11.12: gruve-biom bak steinraset) */
+  krystallmus: {navn: 'Krystallmus', ikon: '💎', el: 'is', t: ['Krystallbitt', 'Glitterskudd'],
+    kropp: {form: 'mus', farge: 0x7a7f92, farge2: 0x9fe8ff, b: 0.55, h: 0.5, l: 0.8, ben: 0.18, hode: 0.62, pigger: 6}},
   junglekong: {navn: 'Junglekong', ikon: '🦍', el: 'plante', t: ['Junglebrøl', 'Lianepisk'],
     kropp: {form: 'gorilla', farge: 0x3b3a2c, farge2: 0x5fd35f, ansikt: 0x6a5a48, b: 1.0, h: 0.9, l: 0.85, ben: 0.3, hode: 0.6, blader: 1}},
   tordenbrol: {navn: 'Tordenbrøl', ikon: '🦍', el: 'lyn', egg: true, sj: 'sjelden', t: ['Tordenslag', 'Lynbrøl'],
@@ -98,19 +101,23 @@ s.neste = Math.max(s.neste | 0, ...s.mix.map(m => m.id + 1), 1);
 /* Steder på jordkloden (Even 11.12: jordklode-skilt i leiren der du trykker for å reise videre) */
 const STEDER = {
   skog: {navn: 'Skogen', ikon: '🌲', apen: true, himmel: 0x6f9a86, bakke: ['#467a30', 85], gran: 0.65, palme: 0, lov: [0x1f4a1c, 0x6fae48], frø: 0,
-    ville: ['gnistmus', 'glodrev', 'pyttand', 'regnsnegl', 'mosegris', 'sopphare', 'lynekorn', 'ispingvin', 'junglekong']},
+    ville: ['gnistmus', 'glodrev', 'pyttand', 'regnsnegl', 'mosegris', 'sopphare', 'lynekorn', 'ispingvin', 'junglekong'], passTil: 'gruve'},
   jungel: {navn: 'Jungelen', ikon: '🌴', apen: true, himmel: 0x7aa872, bakke: ['#3d7a22', 100], gran: 0, palme: 0.45, lov: [0x145a1e, 0x86d24a], frø: 777,
     ville: ['junglekong', 'junglekong', 'junglekong', 'mosegris', 'pyttand', 'regnsnegl', 'lynekorn', 'glodrev']},
-  jul: {navn: 'Julelandet', ikon: '🎄', apen: true, himmel: 0xb8c8dc, bakke: ['#e6edf3', 205, 80, 18], gran: 1, palme: 0, lov: [0x1f4a1c, 0x6fae48], frø: 1225, antall: 420,
-    granF: [0x175a2c, 0xf4f8fa], jul: true, mengde: {busk: 70, stein: 50, sopp: 0, bregne: 0, gress: 0}, buskF: [0x9fb0b8, 0xf4f8fa],
+  jul: {navn: 'Julelandet', ikon: '🎄', apen: true, himmel: 0xb8c8dc, bakke: ['#e6edf3', 205, 80, 18], gran: 1, palme: 0, lov: [0x1f4a1c, 0x6fae48], frø: 1225, antall: 1150,
+    granF: [0x175a2c, 0xf4f8fa], jul: true, mengde: {busk: 200, stein: 140, sopp: 0, bregne: 0, gress: 0}, buskF: [0x9fb0b8, 0xf4f8fa],
     fjell: [0x8a919c, 0xc8d0da, 0xeef3f7], snogrense: 0.25,
     ville: ['glimtrein', 'pepperkakemus', 'snobamse', 'nissepingvin', 'stjerneugle']},
+  gruve: {navn: 'Gruva', ikon: '⛏️', apen: true, himmel: 0x1c1a22, bakke: ['#4a4038', 25, 14, 12], gran: 0, palme: 0, stalagmitt: true, lov: [0x1f4a1c, 0x6fae48], frø: 4242, antall: 1300,
+    mengde: {busk: 0, stein: 700, sopp: 0, bregne: 0, gress: 0}, fjell: [0x3a3634, 0x5a5450, 0x2a2624], snogrense: 9, lys: 0.55, krystaller: true, takenFog: [14, 52],
+    ville: ['krystallmus', 'krystallmus', 'krystallmus', 'gnistmus', 'lynekorn', 'glodrev'], passTil: 'skog'},
   orken: {navn: 'Ørkenen', ikon: '🏜️', apen: false},
   vulkan: {navn: 'Vulkanen', ikon: '🌋', apen: false}
 };
 /* Julelandet er åpent i juletida (1. desember til 6. januar) og kommer tilbake hver jul. Jule-Mixlinger du har fanget, beholder du for alltid. */
 const JULETID = (function () { const d = new Date(), m = d.getMonth(), dag = d.getDate(); return m === 11 || (m === 0 && dag <= 6); })();
 STEDER.jul.apen = JULETID || TESTMODUS;
+STEDER.gruve.apen = !!s.gruveApen;
 if (!STEDER[s.sted] || !STEDER[s.sted].apen) s.sted = 'skog';
 const STED = STEDER[s.sted], VILLE = STED.ville;
 let REIST = false; try { REIST = sessionStorage.getItem('mixlinger-reise') === '1'; sessionStorage.removeItem('mixlinger-reise'); } catch (e) {}
@@ -130,10 +137,10 @@ const renderer = new THREE.WebGLRenderer({canvas: lerret, antialias: true});
 renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(STED.himmel); scene.fog = new THREE.Fog(STED.himmel, 22, 70);
+scene.background = new THREE.Color(STED.himmel); scene.fog = new THREE.Fog(STED.himmel, ...(STED.takenFog || [22, 70]));
 const kamera = new THREE.PerspectiveCamera(50, 1, 0.1, 220);
-scene.add(new THREE.HemisphereLight(0xd6f0e0, 0x2a3f1c, 0.55));
-const sol = new THREE.DirectionalLight(0xfff0d0, 0.65);
+scene.add(new THREE.HemisphereLight(0xd6f0e0, 0x2a3f1c, 0.55 * (STED.lys || 1)));
+const sol = new THREE.DirectionalLight(0xfff0d0, 0.65 * (STED.lys || 1));
 sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024);
 Object.assign(sol.shadow.camera, {left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90});
 scene.add(sol, sol.target);
@@ -206,6 +213,11 @@ function stammeGeo(h, r) {
   g.computeVertexNormals(); return farg(g, 0x3a2516, 0x6e4a2c, 0, h, 0.35);
 }
 
+function stalagGeo() {
+  const g = new THREE.ConeGeometry(0.9, 4.6, 9, 8); g.translate(0, 2.3, 0); const p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = vstoy(v.x * 2, v.y * 1.5, v.z * 2) - 0.5; v.x *= 1 + n * 0.6; v.z *= 1 + n * 0.6; v.x += Math.sin(v.y) * 0.08; p.setXYZ(i, v.x, v.y, v.z); }
+  g.computeVertexNormals(); return farg(g, 0x2e2824, 0x7a7068, 0, 4.6, 0.5);
+}
 function palmStammeGeo() {
   const g = new THREE.CylinderGeometry(0.17, 0.3, 6, 9, 16), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const y = p.getY(i) + 3, t = y / 6, ring = 1 + Math.abs(Math.sin(y * 5)) * 0.12; p.setXYZ(i, p.getX(i) * ring + Math.sin(t * Math.PI) * 0.55, y, p.getZ(i) * ring); }
@@ -283,13 +295,32 @@ const klode = new THREE.Group();
 
 /* Stien nordover og passet som er stengt av steinras */
 const PASS = {x: 0, z: -VERDEN};
+const ras = new THREE.Group(), inngang = new THREE.Group();
 (function sti() {
   const s1 = new THREE.Mesh(new THREE.PlaneGeometry(3, VERDEN - LEIR, 1, 30), new THREE.MeshLambertMaterial({color: 0x9a8058})); s1.rotation.x = -Math.PI / 2; s1.position.set(0, 0.02, -(VERDEN + LEIR) / 2); s1.receiveShadow = true;
   const p = s1.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (0.8 + vstoy(p.getY(i) * 0.3, 0, 0) * 0.5)); scene.add(s1);
-  lagSkilt('⛰️ Steinras', '#6a5a4a', 2.8, -VERDEN + 7, 0, 3);
-  for (let i = 0; i < 7; i++) { const st = stein(0.8 + (i % 3) * 0.45, 0x8a857a); st.position.set(-3 + i, 0.5, -VERDEN + 2 + (i % 2) * 0.8); st.rotation.y = i; scene.add(st); }
-  lagSkilt('🌍 Reis fra leiren', '#2c5f9e', -2.8, -VERDEN + 7, 0, 3);
+  if (STED.passTil) { lagSkilt(STED.passTil === 'gruve' ? '⛏️ Gruva' : '🌲 Ut til skogen', '#6a4a24', 2.8, -VERDEN + 7, 0, 3); }
+  else { lagSkilt('⛰️ Steinras', '#6a5a4a', 2.8, -VERDEN + 7, 0, 3); lagSkilt('🌍 Reis fra leiren', '#2c5f9e', -2.8, -VERDEN + 7, 0, 3); }
+  /* steinraset (kan sprenges av Lavagorillaen i skogen) */
+  for (let i = 0; i < 7; i++) { const st = stein(0.8 + (i % 3) * 0.45, 0x8a857a); st.position.set(-3 + i, 0.5, -VERDEN + 2 + (i % 2) * 0.8); st.rotation.y = i; ras.add(st); }
+  scene.add(ras);
+  /* gruveinngang: tømmerramme inn i fjellet, mørk åpning, skinner og en gruvevogn */
+  const tre = mat(0x6a4426), jern = mat(0x55585e);
+  [-1.9, 1.9].forEach(x => { const st = boks(0.4, 3.6, 0.4, tre); st.position.set(x, 1.8, -VERDEN + 0.4); inngang.add(st); });
+  const bjelke = boks(4.6, 0.45, 0.5, tre); bjelke.position.set(0, 3.7, -VERDEN + 0.4); inngang.add(bjelke);
+  const hull = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.5), new THREE.MeshBasicMaterial({color: 0x050405})); hull.position.set(0, 1.75, -VERDEN + 0.2); inngang.add(hull);
+  const bak = new THREE.Mesh(new THREE.SphereGeometry(4.5, 16, 10), mat(0x5a544c)); bak.scale.set(1.3, 1.1, 0.8); bak.position.set(0, 1.5, -VERDEN - 2.4); inngang.add(bak);
+  [-0.55, 0.55].forEach(x => { const sk = boks(0.1, 0.1, VERDEN - LEIR - 6, jern); sk.position.set(x, 0.06, -(VERDEN + LEIR + 6) / 2 - 2); inngang.add(sk); });
+  for (let z = -VERDEN + 1; z < -LEIR - 4; z += 1.2) { const sv = boks(1.6, 0.08, 0.3, tre); sv.position.set(0, 0.03, z); sv.castShadow = false; inngang.add(sv); }
+  const vogn = new THREE.Group(); vogn.position.set(0, 0, -VERDEN + 9); inngang.add(vogn);
+  const kasse = boks(1.3, 0.8, 1.8, mat(0x7a5a3a)); kasse.position.y = 0.75; vogn.add(kasse);
+  const malm = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 0), mat(0x9fe8ff, {emissive: 0x2a6a8a})); malm.scale.set(1, 0.6, 1.3); malm.position.y = 1.2; vogn.add(malm);
+  [[-0.65, -0.55], [0.65, -0.55], [-0.65, 0.55], [0.65, 0.55]].forEach(([x, z]) => { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 12), jern); h.rotation.z = Math.PI / 2; h.position.set(x, 0.25, z); vogn.add(h); });
+  for (let z = -LEIR - 8; z > -VERDEN + 4; z -= 16) { const st = boks(0.15, 2, 0.15, tre); st.position.set(2.2, 1, z); inngang.add(st); const l = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({color: 0xffc860})); l.position.set(2.2, 2.1, z); inngang.add(l); }
+  scene.add(inngang);
+  settRas();
 })();
+function settRas() { const apen = STED.passTil === 'skog' || (STED.passTil === 'gruve' && s.gruveApen); ras.visible = !apen; inngang.visible = !!STED.passTil; }
 
 /* Fjellene: bratte, ujevne klipper med snø på toppene */
 (function fjell() {
@@ -301,7 +332,7 @@ const PASS = {x: 0, z: -VERDEN};
     for (let i = 0; i < p.count; i++) { const y = p.getY(i) / hoy, n = vstoy(p.getX(i) * 4, p.getY(i) * 4, p.getZ(i) * 4); c.copy(berg).lerp(lys, n * 0.8); if (y > (STED.snogrense || 0.62) + n * 0.15) c.copy(sno); else if (y < 0.12) c.lerp(new THREE.Color(FJ[2]), 0.6); f.push(c.r, c.g, c.b); }
     g.setAttribute('color', new THREE.Float32BufferAttribute(f, 3)); return g; };
   const former = [lagFjell(1, 1.3), lagFjell(5, 1.6), lagFjell(9, 1.15)];
-  const n = 72, m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const n = Math.round(72 * VERDEN / 90), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   former.forEach((geo, k) => {
     const im = new THREE.InstancedMesh(geo, vcFlat, Math.ceil(n / 3)); let j = 0;
     for (let i = k; i < n; i += 3) { const v = i / n * Math.PI * 2 + (rnd() - 0.5) * 0.04, r = VERDEN + 10 + rnd() * 5, s = 10 + rnd() * 5, h = 13 + rnd() * 12;
@@ -313,13 +344,13 @@ const PASS = {x: 0, z: -VERDEN};
 /* Trær: tett skog med høye graner og frodige løvtrær */
 const SPESIAL = [{x: 0, z: 0, r: LEIR + 2}];
 const trær = [];
-for (let i = 0; i < 4000 && trær.length < (STED.antall || 850); i++) {
+for (let i = 0; i < 14000 && trær.length < (STED.antall || 2300); i++) {
   const v = rnd() * Math.PI * 2, r = LEIR + 1 + Math.sqrt(rnd()) * (VERDEN - LEIR);
   const x = Math.cos(v) * r, z = Math.sin(v) * r;
   if (SPESIAL.some(p => Math.hypot(p.x - x, p.z - z) < p.r)) continue;
   if (Math.abs(x) < 2.8 && z < -LEIR) continue;   /* stien */
   if (trær.some(t => Math.hypot(t.x - x, t.z - z) < 2.6)) continue;
-  const gran = rnd() < STED.gran; trær.push({x, z, s: 0.9 + rnd() * 0.8, gran, palme: !gran && STED.palme > 0 && rnd() < STED.palme, rot: rnd() * 6.28});
+  const gran = rnd() < STED.gran; trær.push({x, z, s: 0.9 + rnd() * 0.8, gran, stalag: !!STED.stalagmitt, palme: !gran && STED.palme > 0 && rnd() < STED.palme, rot: rnd() * 6.28});
 }
 function settKrone(t, f) { const m = new THREE.Matrix4(); m.compose(new THREE.Vector3(t.x, t.y * t.s, t.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.rot), new THREE.Vector3(t.s * f, t.s * f, t.s * f)); t.inst.setMatrixAt(t.i, m); t.inst.instanceMatrix.needsUpdate = true; }
 function synkTrær() {
@@ -329,9 +360,9 @@ function synkTrær() {
   }
 }
 (function lagTrær() {
-  const vanlige = trær.filter(t => !t.palme), palmT = trær.filter(t => t.palme);
+  const vanlige = trær.filter(t => !t.palme && !t.stalag), palmT = trær.filter(t => t.palme), stalT = trær.filter(t => t.stalag);
   const stamme = new THREE.InstancedMesh(stammeGeo(2.6, 0.32), vcMat, Math.max(1, vanlige.length));
-  const granT = trær.filter(t => t.gran), lovT = trær.filter(t => !t.gran && !t.palme);
+  const granT = trær.filter(t => t.gran && !t.stalag), lovT = trær.filter(t => !t.gran && !t.palme && !t.stalag);
   const gran = new THREE.InstancedMesh(granGeo(), vcMat, granT.length);
   const lovGeo = farg(klump(1.9, 13, 0.3, 1.1, 0.85, 2), STED.lov[0], STED.lov[1], -1.6, 1.8, 0.3);
   const lov = new THREE.InstancedMesh(lovGeo, vcMat, lovT.length);
@@ -342,6 +373,9 @@ function synkTrær() {
   const palmeS = new THREE.InstancedMesh(palmStammeGeo(), vcMat, Math.max(1, palmT.length)), palmeK = new THREE.InstancedMesh(palmKroneGeo(), palmMat, Math.max(1, palmT.length));
   palmT.forEach((t, i) => { sk.setScalar(t.s); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.rot); m.compose(new THREE.Vector3(t.x, 0, t.z), q, sk); palmeS.setMatrixAt(i, m); t.inst = palmeK; t.i = i; t.y = 6; });
   palmeS.count = palmeK.count = palmT.length;
+  /* stalagmitter i gruva: spisse steinsøyler (skjules når de står foran roboten) */
+  const stal = new THREE.InstancedMesh(stalagGeo(), vcFlat, Math.max(1, stalT.length)); stal.count = stalT.length;
+  stalT.forEach((t, i) => { t.inst = stal; t.i = i; t.y = 0; }); stal.castShadow = true; scene.add(stal);
   [palmeS, palmeK].forEach(x => { x.castShadow = true; scene.add(x); });
   granT.forEach((t, i) => { t.inst = gran; t.i = i; t.y = 1.1; });
   lovT.forEach((t, i) => { t.inst = lov; t.i = i; t.y = 3.6; });
@@ -349,7 +383,7 @@ function synkTrær() {
   [stamme, gran, lov].forEach(x => { x.castShadow = true; x.receiveShadow = true; scene.add(x); });
   /* busker, steiner, sopp, bregner og gresstuster */
   const BF = STED.buskF || [0x1d4418, 0x5f9e3e], buskGeo = farg(klump(0.8, 12, 0.3, 1.6, 0.65, 4), BF[0], BF[1], -0.5, 0.6, 0.3);
-  const MG = Object.assign({busk: 240, stein: 90, sopp: 110, bregne: 320, gress: 1400}, STED.mengde || {});
+  const MG = Object.assign({busk: 650, stein: 260, sopp: 300, bregne: 850, gress: 3600}, STED.mengde || {});
   const busk = new THREE.InstancedMesh(buskGeo, vcMat, Math.max(1, MG.busk)); busk.count = MG.busk;
   for (let i = 0; i < MG.busk; i++) { const v = rnd() * 6.28, r = LEIR + 1 + rnd() * (VERDEN - LEIR - 1); m.compose(new THREE.Vector3(Math.cos(v) * r, 0.25, Math.sin(v) * r), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), sk.setScalar(0.6 + rnd() * 0.8)); busk.setMatrixAt(i, m); }
   const steinGeo = farg(klump(0.7, 9, 0.25, 1.4, 0.6, 8), 0x6a675f, 0xa29d92, -0.4, 0.45, 0.3);
@@ -368,6 +402,16 @@ function synkTrær() {
   for (let i = 0; i < MG.gress; i++) { const v = rnd() * 6.28, r = 2 + rnd() * (VERDEN - 2); m.compose(new THREE.Vector3(Math.cos(v) * r, 0, Math.sin(v) * r), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), sk.setScalar(0.7 + rnd() * 0.8)); gress.setMatrixAt(i, m); }
   [busk, steiner, fot, hatt].forEach(x => { x.castShadow = true; x.receiveShadow = true; });
   scene.add(busk, steiner, fot, hatt, bregne, gress);
+})();
+
+/* Gruva: lysende krystaller og lykter */
+if (STED.krystaller) (function () {
+  const N = 420, m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), KF = [0x7fe0ff, 0xb08aff, 0x7fffb0, 0xffd080];
+  const kr = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshBasicMaterial(), N);
+  for (let i = 0; i < N; i++) { const v = rnd() * 6.28, r = LEIR + 1 + rnd() * (VERDEN - LEIR + 2), s = 0.6 + rnd() * 1.6; e.set((rnd() - 0.5) * 0.8, rnd() * 6, (rnd() - 0.5) * 0.8); q.setFromEuler(e);
+    m.compose(new THREE.Vector3(Math.cos(v) * r, 0.3 * s, Math.sin(v) * r), q, new THREE.Vector3(s * 0.7, s * 1.8, s * 0.7)); kr.setMatrixAt(i, m); kr.setColorAt(i, new THREE.Color(KF[i % 4])); }
+  scene.add(kr);
+  const l1 = new THREE.PointLight(0x7fe0ff, 0.8, 26); l1.position.set(0, 5, 0); scene.add(l1);
 })();
 
 /* Julelandet: gaver, snømenn og snø som faller */
@@ -613,7 +657,7 @@ function byggLag() {
 
 /* ---------- Ville Mixlinger ---------- */
 const ville = [];
-const VILL_ANTALL = 16;
+const VILL_ANTALL = 30;
 function ledigPlass() {
   for (let n = 0; n < 60; n++) {
     const v = tilf() * Math.PI * 2, r = LEIR + 10 + Math.sqrt(tilf()) * (VERDEN - LEIR - 14);
@@ -769,9 +813,22 @@ function gi_xp(n) {
 }
 function nærSvak() { let best = null, bd = 4.5; ville.forEach(d => { if (d.tilst !== 'svak') return; const a = avst(d, sp); if (a < bd) { bd = a; best = d; } }); return best; }
 const vedKlode = () => Math.hypot(sp.x - KLODE.x, sp.z - KLODE.z) < 3.6;
+const vedPass = () => !!STED.passTil && Math.hypot(sp.x - PASS.x, sp.z - (PASS.z + 4)) < 5;
+const harLava = () => følgere.some(f => f.m.art === 'lavagorilla');
+function brukPass() {
+  if (STED.passTil === 'skog') { melding('🌲 Ut av gruva...', 1200); reisTil('skog'); return; }
+  if (s.gruveApen) { melding('⛏️ Inn i gruva...', 1200); reisTil('gruve'); return; }
+  if (!harLava()) { melding(s.mix.some(m => m.art === 'lavagorilla') ? '🦍🔥 Ta med Lavagorillaen (🐾) for å knuse steinraset!' : '🦍🔥 Bare Lavagorillaen er sterk nok til å knuse steinraset. Finn den i et egg!', 3400); return; }
+  /* Lavagorillaen knuser steinraset */
+  const f = følgere.find(x => x.m.art === 'lavagorilla'); f.x = 0; f.z = -VERDEN + 5;
+  for (let i = 0; i < 6; i++) setTimeout(() => gnister((Math.random() - 0.5) * 6, 1, -VERDEN + 2.5, i % 2 ? 0xff5a1a : 0xffd23f, 26, 2), i * 120);
+  s.gruveApen = true; STEDER.gruve.apen = true; lagre(); settRas();
+  melding('💥 Lavagorillaen knuste steinraset! Gruva er åpen ⛏️', 3600);
+}
 function fang() {
   if (!startet || pauset || dialog) return;
   const d = nærSvak(); if (!d && vedKlode()) { apneReise(); return; }
+  if (!d && vedPass()) { brukPass(); return; }
   if (!d || d.fangT) return;
   d.tilst = 'fanget'; d.fangT = 1.2;
   const bur = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({color: 0x9ff0ff, transparent: true, opacity: 0.4}));
@@ -845,7 +902,7 @@ function apneReise() {
   dialog = true; const l = $('reiseListe'); l.innerHTML = '';
   Object.keys(STEDER).forEach(k => { const st = STEDER[k], her = k === s.sted;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'mix' + (her ? ' med' : ''); b.disabled = !st.apen || her;
-    b.innerHTML = `<span class="ik">${st.ikon}</span><span><b>${st.navn}</b><small>${her ? '📍 Du er her' : st.apen ? (k === 'jul' ? '🎄 Bare i juletida! Trykk for å reise hit' : '▶ Trykk for å reise hit') : k === 'jul' ? '🔒 Åpner igjen 1. desember' : '🔒 Kommer snart'}</small></span>`;
+    b.innerHTML = `<span class="ik">${st.ikon}</span><span><b>${st.navn}</b><small>${her ? '📍 Du er her' : !st.apen && k === 'gruve' ? '🔒 Åpne steinraset i skogen først' : st.apen ? (k === 'jul' ? '🎄 Bare i juletida! Trykk for å reise hit' : '▶ Trykk for å reise hit') : k === 'jul' ? '🔒 Åpner igjen 1. desember' : '🔒 Kommer snart'}</small></span>`;
     if (st.apen && !her) b.addEventListener('click', () => reisTil(k));
     l.appendChild(b); });
   $('reise').classList.add('vis'); if (window.EVNPauseInert) EVNPauseInert($('reise'));
@@ -887,7 +944,7 @@ function visStartvalg() {
 function skyvUt(o, r) {
   for (const h of hindre) { const dx = o.x - h.x, dz = o.z - h.z; if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue; const d = Math.hypot(dx, dz), min = h.r + r; if (d < min && d > 0.001) { o.x = h.x + dx / d * min; o.z = h.z + dz / d * min; } }
   const d = Math.hypot(o.x, o.z); if (d > VERDEN) { o.x *= VERDEN / d; o.z *= VERDEN / d; if (o === sp && !skyvUt.meldt) { skyvUt.meldt = true; melding('⛰️ Fjellene er for bratte! Du kan ikke gå lenger.', 2600); setTimeout(() => { skyvUt.meldt = false; }, 6000); } }
-  if (o.z < -VERDEN + 4 && Math.abs(o.x) < 4) { o.z = -VERDEN + 4; if (o === sp && !skyvUt.pass) { skyvUt.pass = true; melding('⛰️ Passet er stengt av steinras. Bruk 🌍-skiltet i leiren for å reise!', 3000); setTimeout(() => { skyvUt.pass = false; }, 6000); } }
+  if (o.z < -VERDEN + 4 && Math.abs(o.x) < 4) { o.z = -VERDEN + 4; if (o === sp && !skyvUt.pass && !STED.passTil) { skyvUt.pass = true; melding('⛰️ Passet er stengt av steinras. Bruk 🌍-skiltet i leiren for å reise!', 3000); setTimeout(() => { skyvUt.pass = false; }, 6000); } }
 }
 function snu(a, mål, k) { let d = mål - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * Math.min(1, k); }
 function sliten() {
@@ -994,10 +1051,10 @@ function oppdater(dt) {
   for (let i = partikler.length - 1; i >= 0; i--) { const p = partikler[i]; p.t -= dt; p.vy -= 9 * dt; p.p.position.x += p.vx * dt; p.p.position.y = Math.max(0.05, p.p.position.y + p.vy * dt); p.p.position.z += p.vz * dt; p.m.opacity = Math.min(1, p.t * 2); if (p.t <= 0) { scene.remove(p.p); partikler.splice(i, 1); } }
   flammer.forEach((f, i) => { f.scale.y = 0.8 + Math.sin(performance.now() / 90 + i) * 0.3; });
 
-  const svak = nærSvak(), reis = !svak && vedKlode(), hk = svak ? 'fang' : reis ? 'reis' : '';
+  const svak = nærSvak(), reis = !svak && vedKlode(), pass = !svak && !reis && vedPass(), hk = svak ? 'fang' : reis ? 'reis' : pass ? 'pass' : '';
   const kn = $('knappHandling'); kn.hidden = !hk;
-  if (hk && kn.dataset.m !== hk) { kn.dataset.m = hk; kn.innerHTML = '<kbd>E</kbd>' + (hk === 'fang' ? '🎯' : '🌍'); kn.setAttribute('aria-label', hk === 'fang' ? 'Fang' : 'Reis videre'); }
-  $('hint').textContent = svak ? (TOUCH ? `Trykk 🎯 for å fange ${svak.a.navn}` : `Trykk E for å fange ${svak.a.navn}`) : reis ? (TOUCH ? 'Trykk 🌍 for å reise videre' : 'Trykk E for å reise videre') : '';
+  if (hk && kn.dataset.m !== hk) { kn.dataset.m = hk; kn.innerHTML = '<kbd>E</kbd>' + (hk === 'fang' ? '🎯' : hk === 'reis' ? '🌍' : STED.passTil === 'skog' ? '🌲' : '⛏️'); kn.setAttribute('aria-label', hk === 'fang' ? 'Fang' : hk === 'reis' ? 'Reis videre' : 'Gruva'); }
+  $('hint').textContent = svak ? (TOUCH ? `Trykk 🎯 for å fange ${svak.a.navn}` : `Trykk E for å fange ${svak.a.navn}`) : reis ? (TOUCH ? 'Trykk 🌍 for å reise videre' : 'Trykk E for å reise videre') : pass ? (STED.passTil === 'skog' ? 'Trykk ' + (TOUCH ? '🌲' : 'E') + ' for å gå ut av gruva' : s.gruveApen ? 'Trykk ' + (TOUCH ? '⛏️' : 'E') + ' for å gå inn i gruva' : 'Trykk ' + (TOUCH ? '⛏️' : 'E') + ' ved steinraset') : '';
   if (snøfall.p) { const a = snøfall.p.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * 2.2; if (y < 0) y += 20; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(y + i) * dt * 0.3); } a.needsUpdate = true; snøfall.p.position.set(sp.x, 0, sp.z); }
   klode.rotation.y += dt * 0.6; klode.userData.glod.material.opacity = 0.3 + Math.abs(Math.sin(performance.now() / 500)) * 0.4;
 
@@ -1026,7 +1083,7 @@ function løkke(t) {
   renderer.render(scene, kamera); if (startet) oppdaterBobler();
 }
 for (let i = 0; i < VILL_ANTALL; i++) nyVill(VILLE[i % VILLE.length]);
-for (let i = 0; i < 5; i++) nyttEgg();
+for (let i = 0; i < 9; i++) nyttEgg();
 requestAnimationFrame(løkke);
 spiller.position.set(sp.x, 0, sp.z);
 
@@ -1080,5 +1137,5 @@ EVNNullstill({
   plasser: el => { $('startBtn').after(el); }, vis: () => !startet
 });
 /* Testkrok for automatiske tester (bare med ?test) */
-if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag, lagDyr, ARTER, scene, kamera, apneReise, lukkReise, reisTil, STED, KLODE};
+if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag, lagDyr, ARTER, scene, kamera, PASS, VERDEN, apneReise, lukkReise, reisTil, STED, KLODE};
 })();
