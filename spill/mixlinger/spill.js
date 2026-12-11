@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.8.0';
+const VERSJON = window.PL_VERSJON || '0.9.0';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -64,13 +64,24 @@ const ARTER = {
   /* 0.7 (Even 11.12: «gorilla og sånne er drit kule», valgte Lavagorilla, men de andre er også kule) */
   lavagorilla: {navn: 'Lavagorilla', ikon: '🦍', el: 'ild', egg: true, sj: 'super', t: ['Lavaneve', 'Vulkanslag'],
     kropp: {form: 'gorilla', farge: 0x1d1a20, farge2: 0xff5a1a, ansikt: 0x3a3238, b: 1.05, h: 0.95, l: 0.9, ben: 0.3, hode: 0.62, striper: 1, flammer: 1, pigger: 3}},
+  /* 0.9 (Even 11.12: julekart) */
+  glimtrein: {jul: true, navn: 'Glimtrein', ikon: '🦌', el: 'is', t: ['Gevirstøt', 'Nordlys'],
+    kropp: {form: 'hjort', farge: 0x8a5a35, farge2: 0xffffff, b: 0.65, h: 0.62, l: 1.3, ben: 0.85, hals: 0.42, hode: 0.52, horn: 2, nese: 0xff2a2a, skjerf: 0xd92a2a}},
+  pepperkakemus: {jul: true, navn: 'Pepperkakemus', ikon: '🍪', el: 'ild', t: ['Kakesmell', 'Ingefærild'],
+    kropp: {form: 'mus', farge: 0xb5651d, farge2: 0xffffff, b: 0.55, h: 0.5, l: 0.75, ben: 0.18, hode: 0.62, striper: 1, lue: 1}},
+  snobamse: {jul: true, navn: 'Snøbamse', ikon: '⛄', el: 'is', t: ['Snøklem', 'Snøskred'],
+    kropp: {form: 'bjorn', farge: 0xf4f8ff, farge2: 0x9fd8ff, b: 1.0, h: 0.9, l: 1.15, ben: 0.4, hode: 0.8, pigger: 4, skjerf: 0x2aa84a}},
+  nissepingvin: {jul: true, navn: 'Nissepingvin', ikon: '🐧', el: 'is', t: ['Gavekast', 'Isskli'],
+    kropp: {form: 'pingvin', farge: 0x23283a, farge2: 0xd92a2a, b: 0.65, h: 0.85, l: 0.6, ben: 0.15, hode: 0.6, vinger: 1, lue: 1}},
+  stjerneugle: {jul: true, navn: 'Stjerneugle', ikon: '⭐', el: 'lyn', t: ['Stjerneskudd', 'Juleglans'],
+    kropp: {form: 'ugle', farge: 0xffe14d, farge2: 0xd92a2a, b: 0.75, h: 0.9, l: 0.7, ben: 0.2, hode: 0.75, vinger: 1, skjerf: 0xd92a2a}},
   junglekong: {navn: 'Junglekong', ikon: '🦍', el: 'plante', t: ['Junglebrøl', 'Lianepisk'],
     kropp: {form: 'gorilla', farge: 0x3b3a2c, farge2: 0x5fd35f, ansikt: 0x6a5a48, b: 1.0, h: 0.9, l: 0.85, ben: 0.3, hode: 0.6, blader: 1}},
   tordenbrol: {navn: 'Tordenbrøl', ikon: '🦍', el: 'lyn', egg: true, sj: 'sjelden', t: ['Tordenslag', 'Lynbrøl'],
     kropp: {form: 'gorilla', farge: 0x55596a, farge2: 0xffe14d, ansikt: 0x2c2e38, b: 1.0, h: 0.9, l: 0.85, ben: 0.3, hode: 0.6, striper: 1, pigger: 4}}
 };
 /* eggtrekning med vekter: vanlige 8, sjeldne 6, supersjeldne 3, legendariske 2 (ca. 2 %) */
-const EGGVEKT = Object.keys(ARTER).filter(k => !ARTER[k].start).map(k => [k, ARTER[k].sj ? SJELDEN[ARTER[k].sj].vekt : 8]);
+const EGGVEKT = Object.keys(ARTER).filter(k => !ARTER[k].start && !ARTER[k].jul).map(k => [k, ARTER[k].sj ? SJELDEN[ARTER[k].sj].vekt : 8]);
 
 /* ---------- Lagring ---------- */
 let s = {v: 1, mix: [], lag: [], egg: [], neste: 1};
@@ -90,9 +101,16 @@ const STEDER = {
     ville: ['gnistmus', 'glodrev', 'pyttand', 'regnsnegl', 'mosegris', 'sopphare', 'lynekorn', 'ispingvin', 'junglekong']},
   jungel: {navn: 'Jungelen', ikon: '🌴', apen: true, himmel: 0x7aa872, bakke: ['#3d7a22', 100], gran: 0, palme: 0.45, lov: [0x145a1e, 0x86d24a], frø: 777,
     ville: ['junglekong', 'junglekong', 'junglekong', 'mosegris', 'pyttand', 'regnsnegl', 'lynekorn', 'glodrev']},
+  jul: {navn: 'Julelandet', ikon: '🎄', apen: true, himmel: 0xb8c8dc, bakke: ['#e6edf3', 205, 80, 18], gran: 1, palme: 0, lov: [0x1f4a1c, 0x6fae48], frø: 1225, antall: 420,
+    granF: [0x175a2c, 0xf4f8fa], jul: true, mengde: {busk: 70, stein: 50, sopp: 0, bregne: 0, gress: 0}, buskF: [0x9fb0b8, 0xf4f8fa],
+    fjell: [0x8a919c, 0xc8d0da, 0xeef3f7], snogrense: 0.25,
+    ville: ['glimtrein', 'pepperkakemus', 'snobamse', 'nissepingvin', 'stjerneugle']},
   orken: {navn: 'Ørkenen', ikon: '🏜️', apen: false},
   vulkan: {navn: 'Vulkanen', ikon: '🌋', apen: false}
 };
+/* Julelandet er åpent i juletida (1. desember til 6. januar) og kommer tilbake hver jul. Jule-Mixlinger du har fanget, beholder du for alltid. */
+const JULETID = (function () { const d = new Date(), m = d.getMonth(), dag = d.getDate(); return m === 11 || (m === 0 && dag <= 6); })();
+STEDER.jul.apen = JULETID || TESTMODUS;
 if (!STEDER[s.sted] || !STEDER[s.sted].apen) s.sted = 'skog';
 const STED = STEDER[s.sted], VILLE = STED.ville;
 let REIST = false; try { REIST = sessionStorage.getItem('mixlinger-reise') === '1'; sessionStorage.removeItem('mixlinger-reise'); } catch (e) {}
@@ -128,7 +146,7 @@ function boks(b, h, d, m) { const x = new THREE.Mesh(new THREE.BoxGeometry(b, h,
 const bakkeTekstur = (function () {
   const c = document.createElement('canvas'); c.width = c.height = 256; const k = c.getContext('2d');
   k.fillStyle = STED.bakke[0]; k.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 2600; i++) { const l = 22 + rnd() * 22, h = STED.bakke[1] + rnd() * 30; k.fillStyle = `hsl(${h},${38 + rnd() * 20}%,${l}%)`; const x = rnd() * 256, y = rnd() * 256; k.fillRect(x, y, 1 + rnd() * 2, 2 + rnd() * 4); }
+  for (let i = 0; i < 2600; i++) { const l = (STED.bakke[2] || 22) + rnd() * 22, h = STED.bakke[1] + rnd() * 30; k.fillStyle = `hsl(${h},${(STED.bakke[3] || 38) + rnd() * 20}%,${l}%)`; const x = rnd() * 256, y = rnd() * 256; k.fillRect(x, y, 1 + rnd() * 2, 2 + rnd() * 4); }
   for (let i = 0; i < 40; i++) { k.fillStyle = 'rgba(90,70,40,.18)'; k.beginPath(); k.arc(rnd() * 256, rnd() * 256, 4 + rnd() * 10, 0, 7); k.fill(); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(36, 36); return t;
 })();
@@ -167,9 +185,19 @@ function granGeo() {
   const g = new THREE.LatheGeometry(pr, 10), p = g.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = Math.atan2(v.z, v.x), r = Math.hypot(v.x, v.z); const s = 1 + (vstoy(Math.cos(a) * 2, v.y * 1.4, Math.sin(a) * 2) - 0.5) * 0.4 + Math.abs(Math.sin(a * 5 + v.y * 3)) * 0.08; v.x *= s; v.z *= s; v.y -= r * r * 0.035; p.setXYZ(i, v.x, v.y, v.z); }
   g.computeVertexNormals();
-  const f = [], c = new THREE.Color(), mork = new THREE.Color(0x173d22), lys = new THREE.Color(0x4f8f45);
-  for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)), y = p.getY(i), Rk = 1.8 - Math.max(0, Math.floor((y + 0.2) / 0.78)) * 0.27; c.copy(mork).lerp(lys, Math.pow(THREE.MathUtils.clamp(r / Rk, 0, 1), 2) * 0.8 + y / 5 * 0.25); f.push(c.r, c.g, c.b); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(f, 3)); return g;
+  const GF = STED.granF || [0x173d22, 0x4f8f45];
+  const f = [], c = new THREE.Color(), mork = new THREE.Color(GF[0]), lys = new THREE.Color(GF[1]);
+  for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)), y = p.getY(i), Rk = 1.8 - Math.max(0, Math.floor((y + 0.2) / 0.78)) * 0.27; const rr = THREE.MathUtils.clamp(r / Rk, 0, 1); c.copy(mork).lerp(lys, STED.jul ? (rr > 0.93 ? 0.7 : rr * 0.15) : rr * rr * 0.8 + y / 5 * 0.25); f.push(c.r, c.g, c.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(f, 3));
+  if (!STED.jul) return g;
+  /* julelys: små lyspærer i fargerike rader rundt treet, og en stjerne på toppen */
+  const u = g.toNonIndexed(), pos = Array.from(u.attributes.position.array), col = Array.from(u.attributes.color.array);
+  const legg = (geo, farge) => { const q = geo.toNonIndexed().attributes.position, cc = new THREE.Color(farge); for (let i = 0; i < q.count; i++) { pos.push(q.getX(i), q.getY(i), q.getZ(i)); col.push(cc.r, cc.g, cc.b); } };
+  const LF = [0xff3030, 0xffd23f, 0x3fa0ff, 0x50e060, 0xff7ad0];
+  for (let k = 0; k < 5; k++) { const y0 = k * 0.78 - 0.12, R = (1.8 - k * 0.27) * 0.98;
+    for (let j = 0; j < 7; j++) { const v = j / 7 * Math.PI * 2 + k * 0.6, pe = new THREE.SphereGeometry(0.11, 6, 4); pe.translate(Math.cos(v) * R, y0 - R * R * 0.035, Math.sin(v) * R); legg(pe, LF[(j + k) % 5]); } }
+  const stjerne = new THREE.OctahedronGeometry(0.32, 0); stjerne.translate(0, 6 * 0.78 + 0.6, 0); legg(stjerne, 0xffe14d);
+  const ut = new THREE.BufferGeometry(); ut.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ut.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); ut.computeVertexNormals(); return ut;
 }
 /* stamme som smalner av, med rotfot */
 function stammeGeo(h, r) {
@@ -269,8 +297,8 @@ const PASS = {x: 0, z: -VERDEN};
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = vstoy(v.x * 2.2 + frø0, v.y * 2.2, v.z * 2.2 + frø0) - 0.5, n2 = vstoy(v.x * 6 + frø0, v.y * 6, v.z * 6) - 0.5;
       v.multiplyScalar(1 + n * 0.55 + n2 * 0.15); if (v.y < 0) v.y *= 0.2; v.y *= hoy; p.setXYZ(i, v.x, v.y, v.z); }
     g.computeVertexNormals();
-    const f = [], c = new THREE.Color(), berg = new THREE.Color(0x6e6a62), lys = new THREE.Color(0x9a958a), sno = new THREE.Color(0xf4f6f8);
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i) / hoy, n = vstoy(p.getX(i) * 4, p.getY(i) * 4, p.getZ(i) * 4); c.copy(berg).lerp(lys, n * 0.8); if (y > 0.62 + n * 0.15) c.copy(sno); else if (y < 0.12) c.lerp(new THREE.Color(0x3f5a2c), 0.6); f.push(c.r, c.g, c.b); }
+    const f = [], c = new THREE.Color(), FJ = STED.fjell || [0x6e6a62, 0x9a958a, 0x3f5a2c], berg = new THREE.Color(FJ[0]), lys = new THREE.Color(FJ[1]), sno = new THREE.Color(0xf4f6f8);
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i) / hoy, n = vstoy(p.getX(i) * 4, p.getY(i) * 4, p.getZ(i) * 4); c.copy(berg).lerp(lys, n * 0.8); if (y > (STED.snogrense || 0.62) + n * 0.15) c.copy(sno); else if (y < 0.12) c.lerp(new THREE.Color(FJ[2]), 0.6); f.push(c.r, c.g, c.b); }
     g.setAttribute('color', new THREE.Float32BufferAttribute(f, 3)); return g; };
   const former = [lagFjell(1, 1.3), lagFjell(5, 1.6), lagFjell(9, 1.15)];
   const n = 72, m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -285,7 +313,7 @@ const PASS = {x: 0, z: -VERDEN};
 /* Trær: tett skog med høye graner og frodige løvtrær */
 const SPESIAL = [{x: 0, z: 0, r: LEIR + 2}];
 const trær = [];
-for (let i = 0; i < 4000 && trær.length < 850; i++) {
+for (let i = 0; i < 4000 && trær.length < (STED.antall || 850); i++) {
   const v = rnd() * Math.PI * 2, r = LEIR + 1 + Math.sqrt(rnd()) * (VERDEN - LEIR);
   const x = Math.cos(v) * r, z = Math.sin(v) * r;
   if (SPESIAL.some(p => Math.hypot(p.x - x, p.z - z) < p.r)) continue;
@@ -320,25 +348,48 @@ function synkTrær() {
   trær.forEach(t => { t.skjult = false; settKrone(t, 1); });
   [stamme, gran, lov].forEach(x => { x.castShadow = true; x.receiveShadow = true; scene.add(x); });
   /* busker, steiner, sopp, bregner og gresstuster */
-  const buskGeo = farg(klump(0.8, 12, 0.3, 1.6, 0.65, 4), 0x1d4418, 0x5f9e3e, -0.5, 0.6, 0.3);
-  const busk = new THREE.InstancedMesh(buskGeo, vcMat, 240);
-  for (let i = 0; i < 240; i++) { const v = rnd() * 6.28, r = LEIR + 1 + rnd() * (VERDEN - LEIR - 1); m.compose(new THREE.Vector3(Math.cos(v) * r, 0.25, Math.sin(v) * r), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), sk.setScalar(0.6 + rnd() * 0.8)); busk.setMatrixAt(i, m); }
+  const BF = STED.buskF || [0x1d4418, 0x5f9e3e], buskGeo = farg(klump(0.8, 12, 0.3, 1.6, 0.65, 4), BF[0], BF[1], -0.5, 0.6, 0.3);
+  const MG = Object.assign({busk: 240, stein: 90, sopp: 110, bregne: 320, gress: 1400}, STED.mengde || {});
+  const busk = new THREE.InstancedMesh(buskGeo, vcMat, Math.max(1, MG.busk)); busk.count = MG.busk;
+  for (let i = 0; i < MG.busk; i++) { const v = rnd() * 6.28, r = LEIR + 1 + rnd() * (VERDEN - LEIR - 1); m.compose(new THREE.Vector3(Math.cos(v) * r, 0.25, Math.sin(v) * r), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), sk.setScalar(0.6 + rnd() * 0.8)); busk.setMatrixAt(i, m); }
   const steinGeo = farg(klump(0.7, 9, 0.25, 1.4, 0.6, 8), 0x6a675f, 0xa29d92, -0.4, 0.45, 0.3);
-  const steiner = new THREE.InstancedMesh(steinGeo, vcFlat, 90);
-  for (let i = 0; i < 90; i++) { const v = rnd() * 6.28, r = LEIR + 2 + rnd() * (VERDEN - LEIR - 3), s = 0.4 + rnd() * 1.1, x = Math.cos(v) * r, z = Math.sin(v) * r; m.compose(new THREE.Vector3(x, 0.1, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), sk.setScalar(s)); steiner.setMatrixAt(i, m); if (s > 0.9) hindre.push({x, z, r: 0.55 * s}); }
-  const fot = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 0.3, 7), mat(0xf2ead8), 110);
-  const hatt = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xc8302a), 110);
-  for (let i = 0; i < 110; i++) { const v = rnd() * 6.28, r = LEIR + 1 + rnd() * (VERDEN - LEIR - 1), x = Math.cos(v) * r, z = Math.sin(v) * r, s = 0.7 + rnd() * 0.8;
+  const steiner = new THREE.InstancedMesh(steinGeo, vcFlat, Math.max(1, MG.stein)); steiner.count = MG.stein;
+  for (let i = 0; i < MG.stein; i++) { const v = rnd() * 6.28, r = LEIR + 2 + rnd() * (VERDEN - LEIR - 3), s = 0.4 + rnd() * 1.1, x = Math.cos(v) * r, z = Math.sin(v) * r; m.compose(new THREE.Vector3(x, 0.1, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), sk.setScalar(s)); steiner.setMatrixAt(i, m); if (s > 0.9) hindre.push({x, z, r: 0.55 * s}); }
+  const fot = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 0.3, 7), mat(0xf2ead8), Math.max(1, MG.sopp));
+  const hatt = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xc8302a), Math.max(1, MG.sopp)); fot.count = hatt.count = MG.sopp;
+  for (let i = 0; i < MG.sopp; i++) { const v = rnd() * 6.28, r = LEIR + 1 + rnd() * (VERDEN - LEIR - 1), x = Math.cos(v) * r, z = Math.sin(v) * r, s = 0.7 + rnd() * 0.8;
     m.compose(new THREE.Vector3(x, 0.15 * s, z), q.identity(), sk.setScalar(s)); fot.setMatrixAt(i, m); m.compose(new THREE.Vector3(x, 0.28 * s, z), q, sk.set(s, s * 0.8, s)); hatt.setMatrixAt(i, m); }
   const bregneGeo = (function () { const deler = []; for (let k = 0; k < 7; k++) { const b = new THREE.PlaneGeometry(0.22, 0.9, 1, 3); const p = b.attributes.position; for (let i = 0; i < p.count; i++) { const t = (p.getY(i) + 0.45) / 0.9; p.setX(i, p.getX(i) * (1 - t * 0.8)); p.setZ(i, t * t * 0.35); p.setY(i, p.getY(i) + 0.45); } b.rotateX(-0.6); b.rotateY(k / 7 * Math.PI * 2); deler.push(b); }
     const g = new THREE.BufferGeometry(), pos = []; deler.forEach(d => { const x = d.toNonIndexed().attributes.position; for (let i = 0; i < x.count; i++) pos.push(x.getX(i), x.getY(i), x.getZ(i)); }); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; })();
-  const bregne = new THREE.InstancedMesh(bregneGeo, new THREE.MeshLambertMaterial({color: 0x3f7f2e, side: THREE.DoubleSide}), 320);
-  for (let i = 0; i < 320; i++) { const v = rnd() * 6.28, r = LEIR + 1 + rnd() * (VERDEN - LEIR - 1); m.compose(new THREE.Vector3(Math.cos(v) * r, 0, Math.sin(v) * r), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), sk.setScalar(0.8 + rnd() * 0.9)); bregne.setMatrixAt(i, m); }
+  const bregne = new THREE.InstancedMesh(bregneGeo, new THREE.MeshLambertMaterial({color: 0x3f7f2e, side: THREE.DoubleSide}), Math.max(1, MG.bregne)); bregne.count = MG.bregne;
+  for (let i = 0; i < MG.bregne; i++) { const v = rnd() * 6.28, r = LEIR + 1 + rnd() * (VERDEN - LEIR - 1); m.compose(new THREE.Vector3(Math.cos(v) * r, 0, Math.sin(v) * r), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), sk.setScalar(0.8 + rnd() * 0.9)); bregne.setMatrixAt(i, m); }
   const gressGeo = (function () { const g = new THREE.ConeGeometry(0.05, 0.45, 3); g.translate(0, 0.22, 0); const pos = []; for (let k = 0; k < 5; k++) { const c = g.clone(); c.rotateZ((k - 2) * 0.22); c.rotateY(k * 1.3); c.translate((k - 2) * 0.05, 0, (k % 2) * 0.05); const x = c.toNonIndexed().attributes.position; for (let i = 0; i < x.count; i++) pos.push(x.getX(i), x.getY(i), x.getZ(i)); } const ut = new THREE.BufferGeometry(); ut.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ut.computeVertexNormals(); return ut; })();
-  const gress = new THREE.InstancedMesh(gressGeo, new THREE.MeshLambertMaterial({color: 0x7cbf4a, side: THREE.DoubleSide}), 1400);
-  for (let i = 0; i < 1400; i++) { const v = rnd() * 6.28, r = 2 + rnd() * (VERDEN - 2); m.compose(new THREE.Vector3(Math.cos(v) * r, 0, Math.sin(v) * r), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), sk.setScalar(0.7 + rnd() * 0.8)); gress.setMatrixAt(i, m); }
+  const gress = new THREE.InstancedMesh(gressGeo, new THREE.MeshLambertMaterial({color: 0x7cbf4a, side: THREE.DoubleSide}), Math.max(1, MG.gress)); gress.count = MG.gress;
+  for (let i = 0; i < MG.gress; i++) { const v = rnd() * 6.28, r = 2 + rnd() * (VERDEN - 2); m.compose(new THREE.Vector3(Math.cos(v) * r, 0, Math.sin(v) * r), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), sk.setScalar(0.7 + rnd() * 0.8)); gress.setMatrixAt(i, m); }
   [busk, steiner, fot, hatt].forEach(x => { x.castShadow = true; x.receiveShadow = true; });
   scene.add(busk, steiner, fot, hatt, bregne, gress);
+})();
+
+/* Julelandet: gaver, snømenn og snø som faller */
+const snøfall = {p: null};
+if (STED.jul) (function () {
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sk = new THREE.Vector3(), N = 70;
+  const pakke = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 0.6, 0.7), new THREE.MeshLambertMaterial(), N), band = new THREE.InstancedMesh(new THREE.BoxGeometry(0.74, 0.64, 0.16), new THREE.MeshLambertMaterial(), N), band2 = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.64, 0.74), new THREE.MeshLambertMaterial(), N);
+  const PF = [0xd92a2a, 0x2a7ad9, 0x2aa84a, 0xa040d0, 0xffb020], BF = [0xffe14d, 0xffffff, 0xd92a2a];
+  for (let i = 0; i < N; i++) { const v = rnd() * 6.28, r = i < 8 ? 2.4 + rnd() * 1.2 : LEIR + 2 + rnd() * (VERDEN - LEIR - 4), s = 0.7 + rnd() * 0.7, x = Math.cos(v) * r, z = Math.sin(v) * r;
+    m.compose(new THREE.Vector3(x, 0.3 * s, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), sk.setScalar(s)); [pakke, band, band2].forEach(x => x.setMatrixAt(i, m));
+    pakke.setColorAt(i, new THREE.Color(PF[i % 5])); const bc = new THREE.Color(BF[i % 3]); band.setColorAt(i, bc); band2.setColorAt(i, bc); }
+  [pakke, band, band2].forEach(x => { x.castShadow = true; scene.add(x); });
+  const snø = mat(0xf8fbff), kull = mat(0x222222), gul = mat(0xff8a1a), lue = mat(0xd92a2a);
+  [[6, 5], [-8, 30], [25, -20], [-30, -35], [40, 20], [-15, 55]].forEach(([x, z], i) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = i; scene.add(g);
+    [[0.75, 0.6], [0.55, 1.6], [0.4, 2.35]].forEach(([r, y]) => { const k = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), snø); k.position.y = y; k.castShadow = true; g.add(k); });
+    [-1, 1].forEach(sd => { const o = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), kull); o.position.set(sd * 0.14, 2.45, 0.36); g.add(o); });
+    const ne = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.4, 8), gul); ne.rotation.x = Math.PI / 2; ne.position.set(0, 2.35, 0.55); g.add(ne);
+    const l = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.6, 14), lue); l.position.y = 2.9; g.add(l); const d = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), snø); d.position.y = 3.2; g.add(d);
+    hindre.push({x, z, r: 0.8}); });
+  const n = 1500, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 60; pos[i * 3 + 1] = Math.random() * 20; pos[i * 3 + 2] = (Math.random() - 0.5) * 60; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  snøfall.p = new THREE.Points(geo, new THREE.PointsMaterial({color: 0xffffff, size: 0.18, transparent: true, opacity: 0.9})); snøfall.p.frustumCulled = false; scene.add(snøfall.p);
 })();
 
 /* Mixlinger i tegnefilmstil (Even 11.12: «som Pokémon», men egne figurer): runde, glatte kropper,
@@ -379,7 +430,7 @@ function lagDyr(o, el) {
   if (F === 'blekk') { front = hr * 0.55; munnZ = o.l * 0.32; }
   if (['rev', 'katt', 'mus', 'hjort', 'ulv', 'drage'].includes(F)) { const L = {rev: 0.75, katt: 0.4, mus: 0.6, hjort: 0.65, ulv: 0.7, drage: 0.75}[F];
     const sn = kule(hr * 0.42, hr * 0.34, hr * L, F === 'rev' ? toon(0xfff1e0) : m); sn.rotation.x = 0.15; legg(sn, 0, -hr * 0.25, hr * 0.6, hode);
-    legg(kule(hr * 0.12, hr * 0.1, hr * 0.1, svart), 0, -hr * 0.18, hr * (0.6 + L * 0.95), hode); munnZ = hr * (0.5 + L * 0.8); munnY = -hr * 0.45; }
+    if (o.nese) legg(kule(hr * 0.2, hr * 0.18, hr * 0.18, new THREE.MeshBasicMaterial({color: o.nese})), 0, -hr * 0.18, hr * (0.6 + L * 0.95), hode); else legg(kule(hr * 0.12, hr * 0.1, hr * 0.1, svart), 0, -hr * 0.18, hr * (0.6 + L * 0.95), hode); munnZ = hr * (0.5 + L * 0.8); munnY = -hr * 0.45; }
   if (F === 'bjorn') { legg(kule(hr * 0.45, hr * 0.35, hr * 0.35, mage), 0, -hr * 0.3, hr * 0.72, hode); legg(kule(hr * 0.17, hr * 0.12, hr * 0.1, svart), 0, -hr * 0.15, hr * 1.04, hode); munnZ = hr * 0.98; munnY = -hr * 0.52; }
   if (F === 'gris') { const tr = new THREE.Mesh(new THREE.CylinderGeometry(hr * 0.32, hr * 0.36, hr * 0.3, 18), rosa); tr.rotation.x = Math.PI / 2; legg(tr, 0, -hr * 0.2, hr * 0.92, hode);
     [-1, 1].forEach(sd => legg(kule(hr * 0.06, hr * 0.1, hr * 0.04, svart), sd * hr * 0.12, -hr * 0.2, hr * 1.08, hode)); munnZ = hr * 0.85; munnY = -hr * 0.55; }
@@ -467,6 +518,12 @@ function lagDyr(o, el) {
   else if (F === 'ugle') for (let k = -1; k <= 1; k++) { const f = kule(0.09, 0.03, 0.3, m2); f.rotation.set(0.6, k * 0.35, 0); legg(f, k * 0.08, -o.h * 0.25, -0.12, hale); }
   /* skarpe og spesielle detaljer */
   if (o.kvister) [-1, 1].forEach(sd => { const k = spiss(0.07, 0.6, toon(0x5a3a20)); k.rotation.z = -sd * 0.5; legg(k, sd * hr * 0.35, hr * 1.0, -hr * 0.2, hode); legg(kule(0.18, 0.06, 0.14, m2), sd * hr * 0.62, hr * 1.25, -hr * 0.2, hode); });
+  if (o.lue) { const lm = toon(0xd92a2a), hv = toon(0xffffff), lue = new THREE.Group(); lue.position.set(0, hr * 0.62, -hr * 0.05); lue.rotation.set(-0.35, 0, 0.15); hode.add(lue);
+    const kj = new THREE.Mesh(new THREE.ConeGeometry(hr * 0.62, hr * 1.3, 16), lm); kj.position.y = hr * 0.6; kj.castShadow = true; lue.add(kj);
+    const kant = new THREE.Mesh(new THREE.TorusGeometry(hr * 0.6, hr * 0.12, 8, 20), hv); kant.rotation.x = Math.PI / 2; lue.add(kant);
+    const dusk = kule(hr * 0.17, hr * 0.17, hr * 0.17, hv); dusk.position.y = hr * 1.28; lue.add(dusk); }
+  if (o.skjerf) { const sm = toon(o.skjerf), r = new THREE.Mesh(new THREE.TorusGeometry(o.b * 0.3, 0.09, 8, 20), sm); r.rotation.x = Math.PI / 2 + 0.5; legg(r, 0, o.ben + o.h * 0.8, o.l * 0.42);
+    const e = kule(0.1, 0.28, 0.05, sm); e.rotation.z = 0.3; legg(e, o.b * 0.2, o.ben + o.h * 0.55, o.l * 0.55); }
   if (o.striper) { const lm = new THREE.MeshBasicMaterial({color: o.farge2}); const P = [[0.9, 0.3, 0.5], [-0.9, 0.2, 0.3], [0.7, 0.6, -0.4], [-0.75, 0.55, -0.3], [0.3, 0.9, -0.2], [-0.35, 0.85, 0.1], [0.85, -0.2, -0.1], [-0.85, -0.25, 0.1]];
     P.forEach(([x, y, z], i) => { const st = kule(0.06, 0.3, 0.05, lm); st.rotation.set(i * 0.7, 0, 0.5 + i); st.castShadow = false; legg(st, x * o.b * 0.58, by + o.h * 0.1 + y * o.h * 0.5, z * o.l * 0.45); }); }
   if (o.blader) { const bm = toon(o.farge2), bm2 = toon(lys(o.farge2, 0.25));
@@ -783,7 +840,7 @@ function apneReise() {
   dialog = true; const l = $('reiseListe'); l.innerHTML = '';
   Object.keys(STEDER).forEach(k => { const st = STEDER[k], her = k === s.sted;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'mix' + (her ? ' med' : ''); b.disabled = !st.apen || her;
-    b.innerHTML = `<span class="ik">${st.ikon}</span><span><b>${st.navn}</b><small>${her ? '📍 Du er her' : st.apen ? '▶ Trykk for å reise hit' : '🔒 Kommer snart'}</small></span>`;
+    b.innerHTML = `<span class="ik">${st.ikon}</span><span><b>${st.navn}</b><small>${her ? '📍 Du er her' : st.apen ? (k === 'jul' ? '🎄 Bare i juletida! Trykk for å reise hit' : '▶ Trykk for å reise hit') : k === 'jul' ? '🔒 Åpner igjen 1. desember' : '🔒 Kommer snart'}</small></span>`;
     if (st.apen && !her) b.addEventListener('click', () => reisTil(k));
     l.appendChild(b); });
   $('reise').classList.add('vis'); if (window.EVNPauseInert) EVNPauseInert($('reise'));
@@ -936,6 +993,7 @@ function oppdater(dt) {
   const kn = $('knappHandling'); kn.hidden = !hk;
   if (hk && kn.dataset.m !== hk) { kn.dataset.m = hk; kn.innerHTML = '<kbd>E</kbd>' + (hk === 'fang' ? '🎯' : '🌍'); kn.setAttribute('aria-label', hk === 'fang' ? 'Fang' : 'Reis videre'); }
   $('hint').textContent = svak ? (TOUCH ? `Trykk 🎯 for å fange ${svak.a.navn}` : `Trykk E for å fange ${svak.a.navn}`) : reis ? (TOUCH ? 'Trykk 🌍 for å reise videre' : 'Trykk E for å reise videre') : '';
+  if (snøfall.p) { const a = snøfall.p.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * 2.2; if (y < 0) y += 20; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(y + i) * dt * 0.3); } a.needsUpdate = true; snøfall.p.position.set(sp.x, 0, sp.z); }
   klode.rotation.y += dt * 0.6; klode.userData.glod.material.opacity = 0.3 + Math.abs(Math.sin(performance.now() / 500)) * 0.4;
 
   synkTrær();

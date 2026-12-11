@@ -69,3 +69,9 @@ Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.
 - 🌴 Jungelen er nytt sted: palmer, frodige løvtrær og mest Junglekong-gorillaer.
 - Stedet lagres (`sted` i lagringen). En reise laster siden på nytt og starter spillet med en gang, uten å telle en ny spillstart i statistikken.
 - Passet nord i skogen er fortsatt stengt av steinras, med skilt om å reise fra leiren.
+
+## Versjon 0.9.0 – Julelandet (Even 11.12: «lag et Christmas-map», «med bare jule-Mixlinger», «som bare vi kan få i jula»)
+- 🎄 Julelandet er nytt sted på jordkloden: snø, juletrær med lys og stjerne, gaver, snømenn og snø som faller.
+- Bare jule-Mixlinger lever der: 🦌 Glimtrein, 🍪 Pepperkakemus, ⛄ Snøbamse, 🐧 Nissepingvin og ⭐ Stjerneugle.
+- Julelandet er åpent fra 1. desember til 6. januar og kommer tilbake hver jul. Jule-Mixlinger du har fanget, beholder du for alltid. De kommer ikke fra egg.
+- Testmodus (`?test`) har Julelandet åpent hele året.
