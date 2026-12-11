@@ -108,7 +108,7 @@ const flammer = [];
   for (let i = 0; i < 3; i++) { const k = boks(0.25, 0.25, 1.6, mat(0x6b3d1d)); k.position.set(0, 0.15, 0); k.rotation.y = i * 1.05; scene.add(k); }
   const fm = new THREE.MeshBasicMaterial({color: 0xff8a1f}), fm2 = new THREE.MeshBasicMaterial({color: 0xffd23f});
   for (let i = 0; i < 5; i++) { const f = boks(0.35, 0.7, 0.35, i % 2 ? fm : fm2); f.castShadow = false; f.position.set(Math.cos(i * 1.3) * 0.3, 0.5, Math.sin(i * 1.3) * 0.3); scene.add(f); flammer.push(f); }
-  const lys = new THREE.PointLight(0xffa040, 1.2, 14); lys.position.set(0, 1.5, 0); scene.add(lys);
+  const lys = new THREE.PointLight(0xffa040, 0.5, 9); lys.position.set(0, 1.5, 0); scene.add(lys);
   hindre.push({x: 0, z: 0, r: 1.5});
   /* telt */
   const telt = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2.6, 4), mat(0xe8b04a)); telt.position.set(-5, 1.3, -4); telt.rotation.y = Math.PI / 4; telt.castShadow = true; scene.add(telt);
