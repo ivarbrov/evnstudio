@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- EVN-SIKKERHET slutt -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mixlinger 0.7.0 – EVN Studio</title>
+<title>Mixlinger 0.8.0 – EVN Studio</title>
 <link rel="stylesheet" href="../../fonter/fonter.css">
 <link rel="icon" href="../../favicon.png">
 <style>
@@ -67,6 +67,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
 .mix{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:3px solid #d8d0b8;border-radius:16px;background:#fff;padding:8px 10px;font:700 15px 'Nunito',system-ui,sans-serif;color:#2b3a1f;cursor:pointer;min-height:56px}
 .mix b{font-size:18px}.mix .ik{font-size:30px;flex:none}.mix small{display:block;font-weight:700;color:#5a6a4a}
 .mix.med{border-color:#f0a91c;background:#fff6d8}
+.mix:disabled{cursor:default;opacity:.75}.mix.med:disabled{opacity:1}
 .mix:focus-visible{outline:3px solid #2f6b34;outline-offset:2px}
 </style>
 <script src="../../statistikk.js" data-spill="mixlinger" defer></script>
@@ -106,7 +107,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
     </div>
     <button class="stor evn-start" id="startBtn" type="button">▶ Start</button>
     <a class="evn-tilbake" id="evnTilbake" href="../../" hidden>← Tilbake til EVN Studio</a>
-    <div class="evn-ver" id="versjon">Versjon 0.7.0 · prototype</div>
+    <div class="evn-ver" id="versjon">Versjon 0.8.0 · prototype</div>
   </div>
 </div>
 
@@ -127,6 +128,15 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
   </div>
 </div>
 
+<div class="lag" id="reise" role="dialog" aria-modal="true" aria-labelledby="reiseTittel">
+  <div class="kort">
+    <h1 id="reiseTittel" style="font-size:32px">🌍 Hvor vil du reise?</h1>
+    <p class="styring" style="margin:4px 0">Velg et sted på jordkloden. Mixlingene dine blir med deg.</p>
+    <div id="reiseListe" class="kortliste"></div>
+    <button class="stor" id="reiseLukk" type="button" style="background:#e8e2d0;font-size:22px;min-height:50px">✕ Lukk</button>
+  </div>
+</div>
+
 <div id="feil" role="alertdialog" aria-modal="true" aria-labelledby="feilTittel">
   <div class="kort">
     <h2 id="feilTittel">Oi, noe gikk galt 🐸</h2>
@@ -135,7 +145,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
   </div>
 </div>
 <script>
-window.PL_VERSJON = '0.7.0';
+window.PL_VERSJON = '0.8.0';
 window.addEventListener('error', function (e) { if (e && e.filename && e.filename.indexOf('statistikk') !== -1) return; var f = document.getElementById('feil'); if (f) f.classList.add('vis'); });
 window.PL_INGEN_WEBGL = (function () { try { var c = document.createElement('canvas'); return !(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return true; } })();
 if (window.PL_INGEN_WEBGL) { var b = document.getElementById('startBtn'), p = document.createElement('p'); b.hidden = true; p.style.cssText = 'font-size:18px;font-weight:800;color:#b23a1f;margin:8px 0';

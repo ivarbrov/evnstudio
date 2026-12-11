@@ -62,3 +62,10 @@ Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.
 - 🔥 Lavagorilla (🌟 Supersjelden, fra egg): svart med glødende lavasprekker og flammer på nevene.
 - 🌿 Junglekong (vill i skogen): brun med store blader på ryggen og en bladkrone.
 - ⚡ Tordenbrøl (⭐ Sjelden, fra egg): grå med lynstriper og gule pigger.
+
+## Versjon 0.8.0 – jordklode-skilt og jungelen (Even 11.12: «det må bli et jordklode-skilt der vi trykker for å dra videre», «med campen»)
+- Et jordklode-skilt i leiren med en snurrende jordklode. Stå ved det og trykk 🌍 (E), eller trykk rett på kloden.
+- Reisekartet viser 🌲 Skogen, 🌴 Jungelen, 🏜️ Ørkenen og 🌋 Vulkanen. Ørkenen og vulkanen er låst («Kommer snart»).
+- 🌴 Jungelen er nytt sted: palmer, frodige løvtrær og mest Junglekong-gorillaer.
+- Stedet lagres (`sted` i lagringen). En reise laster siden på nytt og starter spillet med en gang, uten å telle en ny spillstart i statistikken.
+- Passet nord i skogen er fortsatt stengt av steinras, med skilt om å reise fra leiren.
