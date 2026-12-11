@@ -56,3 +56,9 @@ Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.
 - Fem nye arter: Tordenulv (lyn), Skyggeflaggermus (mørke) og Krystalldrage (is) fra egg; Lynekorn (lyn) og Ispingvin (is) vilt i skogen.
 - Sjeldenhet: ⭐ Sjelden, 🌟 Supersjelden og 👑 Legendarisk. Sjeldne gir mer kraft og klekkes sjeldnere.
 - Krystalldragen er legendarisk (ca. 2 % av eggene).
+
+## Versjon 0.7.0 – gorillaer (Even 11.12: «gorilla og sånne er drit kule», valgte Lavagorilla, «men andre er også kule»)
+- Ny dyreform: gorilla med brede skuldre, lange armer, store never og gorillaansikt.
+- 🔥 Lavagorilla (🌟 Supersjelden, fra egg): svart med glødende lavasprekker og flammer på nevene.
+- 🌿 Junglekong (vill i skogen): brun med store blader på ryggen og en bladkrone.
+- ⚡ Tordenbrøl (⭐ Sjelden, fra egg): grå med lynstriper og gule pigger.
