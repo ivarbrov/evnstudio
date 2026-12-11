@@ -41,6 +41,12 @@ Evens spill i Pokémon-stil med egne skapninger (idé 13.11.2026, tatt opp igjen
 - Naturen er laget med egne enkle hjelpere i samme stil som Min Bondegård, fordi felles EVN-NATUR bare er en plan.
 - Ytelse er ikke målt på ekte mobil.
 
+## Versjon 0.5.0 – dyr du kjenner igjen (Even 11.12: «de ligner ikke på seg selv, i hvert fall ikke haren»)
+- Hver art har en egen dyreform (`form`) med kjennetegn: lange ører og bomullshale på haren, nebb og svømmeføtter på anda,
+  snegle-hus og øyne på stilker, grisetryne og krøllhale, revens spisse ører og busk med hvit tupp, musens runde ører og lange hale,
+  kattens værhår, uglens store øyne og øredusker, blekksprutens 8 armer, froskens brede hode og store bakbein, og gevir på hjorten.
+- Sopphare har sopper på ryggen i stedet for en hatt som skjulte ørene.
+
 Felles løsninger: EVN-PAUSE v2 (med kart) og EVN-NULLSTILL v1 kopiert uendret fra Pets-landsbyen 0.2.0 (som har dem fra Min Bondegård 0.43.0), `statistikk.js`, EVN-roboten (`ecoins/helt-robot-v2.glb`), Three.js r128 fra `vendor/`. Ingen EVN Game Template er implementert ennå.
 
 Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.
