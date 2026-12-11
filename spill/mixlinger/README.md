@@ -75,3 +75,6 @@ Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.
 - Bare jule-Mixlinger lever der: 🦌 Glimtrein, 🍪 Pepperkakemus, ⛄ Snøbamse, 🐧 Nissepingvin og ⭐ Stjerneugle.
 - Julelandet er åpent fra 1. desember til 6. januar og kommer tilbake hver jul. Jule-Mixlinger du har fanget, beholder du for alltid. De kommer ikke fra egg.
 - Testmodus (`?test`) har Julelandet åpent hele året.
+
+## Versjon 0.9.1 – nisseluer (Even 11.12: «vi må ha hatter på dyrene», «julehatt nå»)
+- Alle fem jule-Mixlingene har nisselue.

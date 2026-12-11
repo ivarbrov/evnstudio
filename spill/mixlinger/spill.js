@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.9.0';
+const VERSJON = window.PL_VERSJON || '0.9.1';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -66,15 +66,15 @@ const ARTER = {
     kropp: {form: 'gorilla', farge: 0x1d1a20, farge2: 0xff5a1a, ansikt: 0x3a3238, b: 1.05, h: 0.95, l: 0.9, ben: 0.3, hode: 0.62, striper: 1, flammer: 1, pigger: 3}},
   /* 0.9 (Even 11.12: julekart) */
   glimtrein: {jul: true, navn: 'Glimtrein', ikon: '🦌', el: 'is', t: ['Gevirstøt', 'Nordlys'],
-    kropp: {form: 'hjort', farge: 0x8a5a35, farge2: 0xffffff, b: 0.65, h: 0.62, l: 1.3, ben: 0.85, hals: 0.42, hode: 0.52, horn: 2, nese: 0xff2a2a, skjerf: 0xd92a2a}},
+    kropp: {form: 'hjort', farge: 0x8a5a35, farge2: 0xffffff, b: 0.65, h: 0.62, l: 1.3, ben: 0.85, hals: 0.42, hode: 0.52, horn: 2, nese: 0xff2a2a, lue: 1, skjerf: 0xd92a2a}},
   pepperkakemus: {jul: true, navn: 'Pepperkakemus', ikon: '🍪', el: 'ild', t: ['Kakesmell', 'Ingefærild'],
     kropp: {form: 'mus', farge: 0xb5651d, farge2: 0xffffff, b: 0.55, h: 0.5, l: 0.75, ben: 0.18, hode: 0.62, striper: 1, lue: 1}},
   snobamse: {jul: true, navn: 'Snøbamse', ikon: '⛄', el: 'is', t: ['Snøklem', 'Snøskred'],
-    kropp: {form: 'bjorn', farge: 0xf4f8ff, farge2: 0x9fd8ff, b: 1.0, h: 0.9, l: 1.15, ben: 0.4, hode: 0.8, pigger: 4, skjerf: 0x2aa84a}},
+    kropp: {form: 'bjorn', farge: 0xf4f8ff, farge2: 0x9fd8ff, b: 1.0, h: 0.9, l: 1.15, ben: 0.4, hode: 0.8, pigger: 4, skjerf: 0x2aa84a, lue: 1}},
   nissepingvin: {jul: true, navn: 'Nissepingvin', ikon: '🐧', el: 'is', t: ['Gavekast', 'Isskli'],
     kropp: {form: 'pingvin', farge: 0x23283a, farge2: 0xd92a2a, b: 0.65, h: 0.85, l: 0.6, ben: 0.15, hode: 0.6, vinger: 1, lue: 1}},
   stjerneugle: {jul: true, navn: 'Stjerneugle', ikon: '⭐', el: 'lyn', t: ['Stjerneskudd', 'Juleglans'],
-    kropp: {form: 'ugle', farge: 0xffe14d, farge2: 0xd92a2a, b: 0.75, h: 0.9, l: 0.7, ben: 0.2, hode: 0.75, vinger: 1, skjerf: 0xd92a2a}},
+    kropp: {form: 'ugle', farge: 0xffe14d, farge2: 0xd92a2a, b: 0.75, h: 0.9, l: 0.7, ben: 0.2, hode: 0.75, vinger: 1, skjerf: 0xd92a2a, lue: 1}},
   junglekong: {navn: 'Junglekong', ikon: '🦍', el: 'plante', t: ['Junglebrøl', 'Lianepisk'],
     kropp: {form: 'gorilla', farge: 0x3b3a2c, farge2: 0x5fd35f, ansikt: 0x6a5a48, b: 1.0, h: 0.9, l: 0.85, ben: 0.3, hode: 0.6, blader: 1}},
   tordenbrol: {navn: 'Tordenbrøl', ikon: '🦍', el: 'lyn', egg: true, sj: 'sjelden', t: ['Tordenslag', 'Lynbrøl'],
