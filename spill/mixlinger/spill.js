@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.14.0';
+const VERSJON = window.PL_VERSJON || '0.15.0';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -89,7 +89,14 @@ const ARTER = {
   junglekong: {navn: 'Junglekong', ikon: '🦍', el: 'plante', t: ['Junglebrøl', 'Lianepisk'],
     kropp: {form: 'gorilla', farge: 0x3b3a2c, farge2: 0x5fd35f, ansikt: 0x6a5a48, b: 1.0, h: 0.9, l: 0.85, ben: 0.3, hode: 0.6, blader: 1}},
   tordenbrol: {navn: 'Tordenbrøl', ikon: '🦍', el: 'lyn', egg: true, sj: 'sjelden', t: ['Tordenslag', 'Lynbrøl'],
-    kropp: {form: 'gorilla', farge: 0x55596a, farge2: 0xffe14d, ansikt: 0x2c2e38, b: 1.0, h: 0.9, l: 0.85, ben: 0.3, hode: 0.6, striper: 1, pigger: 4}}
+    kropp: {form: 'gorilla', farge: 0x55596a, farge2: 0xffe14d, ansikt: 0x2c2e38, b: 1.0, h: 0.9, l: 0.85, ben: 0.3, hode: 0.6, striper: 1, pigger: 4}},
+  /* 0.15 (Even 11.12: tre nye dyr, ett må være en hai) */
+  bolgehai: {navn: 'Bølgehai', ikon: '🦈', el: 'vann', t: ['Haibitt', 'Bølgeslag'],
+    kropp: {form: 'hai', farge: 0x3d6f9e, farge2: 0xeef4f8, b: 0.7, h: 0.6, l: 1.5, ben: 0.22, hode: 0.72}},
+  skyggekatt: {navn: 'Skyggekatt', ikon: '🐈‍⬛', el: 'morke', egg: true, sj: 'sjelden', t: ['Skyggeklo', 'Mørkesprang'],
+    kropp: {form: 'katt', farge: 0x2a2238, farge2: 0xa06aff, b: 0.6, h: 0.55, l: 1.15, ben: 0.42, hode: 0.62, pigger: 3, flammer: 1}},
+  glodhjort: {navn: 'Glødhjort', ikon: '🦌', el: 'ild', t: ['Glødgevir', 'Askestorm'],
+    kropp: {form: 'hjort', farge: 0x8a3a1f, farge2: 0xffa020, b: 0.6, h: 0.6, l: 1.3, ben: 0.9, hals: 0.45, hode: 0.5, horn: 2, flammer: 1}}
 };
 /* eggtrekning med vekter: vanlige 8, sjeldne 6, supersjeldne 3, legendariske 2 (ca. 2 %) */
 const EGGVEKT = Object.keys(ARTER).filter(k => !ARTER[k].start && !ARTER[k].jul).map(k => [k, ARTER[k].sj ? SJELDEN[ARTER[k].sj].vekt : 8]);
@@ -110,9 +117,9 @@ s.neste = Math.max(s.neste | 0, ...s.mix.map(m => m.id + 1), 1);
 const HATTER_NAVN = ['nisse', 'glorie', 'demon', 'krone', 'cowboy', 'caps', 'floss'];
 const STEDER = {
   skog: {navn: 'Skogen', ikon: '🌲', apen: true, himmel: 0x6f9a86, bakke: ['#467a30', 85], gran: 0.65, palme: 0, lov: [0x1f4a1c, 0x6fae48], frø: 0,
-    ville: ['gnistmus', 'glodrev', 'pyttand', 'regnsnegl', 'mosegris', 'sopphare', 'lynekorn', 'ispingvin', 'junglekong'], passTil: 'gruve'},
+    ville: ['gnistmus', 'glodrev', 'pyttand', 'regnsnegl', 'mosegris', 'sopphare', 'lynekorn', 'ispingvin', 'junglekong', 'glodhjort'], passTil: 'gruve'},
   jungel: {navn: 'Jungelen', ikon: '🌴', apen: true, himmel: 0x7aa872, bakke: ['#3d7a22', 100], gran: 0, palme: 0.45, lov: [0x145a1e, 0x86d24a], frø: 777,
-    ville: ['junglekong', 'junglekong', 'junglekong', 'mosegris', 'pyttand', 'regnsnegl', 'lynekorn', 'glodrev'], boss: {art: 'lavagorilla', x: 85, z: 85, niva: 25, liv: 700}},
+    ville: ['junglekong', 'junglekong', 'junglekong', 'bolgehai', 'bolgehai', 'mosegris', 'pyttand', 'regnsnegl', 'lynekorn', 'glodrev'], boss: {art: 'lavagorilla', x: 85, z: 85, niva: 25, liv: 700}},
   jul: {navn: 'Julelandet', ikon: '🎄', apen: true, himmel: 0xb8c8dc, bakke: ['#e6edf3', 205, 80, 18], gran: 1, palme: 0, lov: [0x1f4a1c, 0x6fae48], frø: 1225, antall: 1150,
     granF: [0x175a2c, 0xf4f8fa], jul: true, mengde: {busk: 200, stein: 140, sopp: 0, bregne: 0, gress: 0}, buskF: [0x9fb0b8, 0xf4f8fa],
     fjell: [0x8a919c, 0xc8d0da, 0xeef3f7], snogrense: 0.25,
@@ -538,11 +545,15 @@ function lagDyr(o, el, hatt) {
   else if (F === 'gorilla') { const t = legg(kule(o.b * 0.62, o.h * 0.62, o.l * 0.5, m), 0, by + o.h * 0.1, 0); t.rotation.x = -0.4;
     legg(kule(o.b * 0.75, o.h * 0.3, o.l * 0.38, m), 0, by + o.h * 0.42, o.l * 0.12);
     legg(kule(o.b * 0.4, o.h * 0.4, o.l * 0.22, toon(o.ansikt)), 0, by + o.h * 0.05, o.l * 0.32); hode.position.set(0, by + o.h * 0.6, o.l * 0.42); }
+  else if (F === 'hai') { const kr = legg(kule(o.b * 0.55, o.h * 0.55, o.l * 0.62, m), 0, by, 0); kr.rotation.x = -0.08; legg(kule(o.b * 0.45, o.h * 0.38, o.l * 0.5, m2), 0, by - o.h * 0.18, o.l * 0.05);
+    const ry = spiss(0.12 + o.b * 0.12, 0.85, m); ry.rotation.x = -0.5; legg(ry, 0, by + o.h * 0.62, -o.l * 0.05);
+    [-1, 1].forEach(sd => { const sf = kule(0.42, 0.05, 0.2, m); sf.rotation.set(0.2, sd * 0.5, -sd * 0.5); legg(sf, sd * o.b * 0.6, by - o.h * 0.1, o.l * 0.15); });
+    hode.position.set(0, by + o.h * 0.05, o.l * 0.55); }
   else if (F === 'frosk') { legg(kule(o.b * 0.6, o.h * 0.6, o.l * 0.55, m), 0, by, -o.l * 0.05); legg(kule(o.b * 0.45, o.h * 0.4, o.l * 0.35, mage), 0, by - o.h * 0.15, o.l * 0.2); hode.position.set(0, by + o.h * 0.25, o.l * 0.38); }
   else { legg(kule(o.b * 0.58, o.h * 0.62, o.l * 0.55, m), 0, by, 0); legg(kule(o.b * 0.42, o.h * 0.45, o.l * 0.35, mage), 0, by - o.h * 0.08, o.l * 0.25); hode.position.set(0, o.ben + o.h * 0.95 + (o.hals || 0), o.l * 0.5);
     if (o.hals) { const h = kule(o.b * 0.25, o.hals * 0.8, o.b * 0.25, m); h.rotation.x = 0.35; legg(h, 0, o.ben + o.h * 0.75 + o.hals * 0.4, o.l * 0.42); } }
   /* hodet */
-  if (F !== 'blekk') { const ho = F === 'frosk' ? kule(hr * 1.35, hr * 0.75, hr * 0.95, m) : kule(hr, hr * 0.92, hr * 0.9, m); hode.add(ho); }
+  if (F !== 'blekk') { const ho = F === 'frosk' ? kule(hr * 1.35, hr * 0.75, hr * 0.95, m) : F === 'hai' ? kule(hr * 0.9, hr * 0.78, hr * 1.3, m) : kule(hr, hr * 0.92, hr * 0.9, m); hode.add(ho); }
   /* snute, nebb og nese */
   let front = hr * 0.72, munnZ = hr * 0.85, munnY = -hr * 0.4, tenner = ['bjorn', 'rev', 'katt', 'mus', 'frosk', 'ulv', 'drage', 'flaggermus', 'love'].includes(F);
   if (F === 'blekk') { front = hr * 0.55; munnZ = o.l * 0.32; }
@@ -563,10 +574,13 @@ function lagDyr(o, el, hatt) {
     [-1, 1].forEach(sd => { legg(kule(hr * 0.07, hr * 0.05, hr * 0.04, svart), sd * hr * 0.1, -hr * 0.3, hr * 1.08, hode); legg(kule(hr * 0.16, hr * 0.2, hr * 0.08, am), sd * hr * 0.95, hr * 0.05, 0, hode); });
     front = hr * 0.78; munnZ = hr * 1.06; munnY = -hr * 0.55; tenner = true; }
   if (F === 'frosk') { front = hr * 0.5; munnZ = hr * 0.92; munnY = -hr * 0.2; }
+  if (F === 'hai') { legg(kule(hr * 0.75, hr * 0.35, hr * 0.9, m2), 0, -hr * 0.42, hr * 0.25, hode); front = hr * 0.98; munnZ = hr * 1.12; munnY = -hr * 0.38;
+    for (let k = 0; k < 7; k++) { const t = spiss(hr * 0.06, hr * 0.18, ben_); t.rotation.x = Math.PI; const v = (k - 3) * 0.28; legg(t, Math.sin(v) * hr * 0.55, munnY - hr * 0.06, munnZ - (1 - Math.cos(v)) * hr * 0.9 + 0.02, hode); }
+    [-1, 1].forEach(sd => { for (let k = 0; k < 3; k++) { const gl = kule(hr * 0.03, hr * 0.28, hr * 0.03, svart); gl.castShadow = false; legg(gl, sd * hr * 0.82, -hr * 0.05, -hr * 0.25 - k * hr * 0.2, hode); } }); }
   /* øyne: store, med glans og sinte bryn (sneglen har øyne på stilker, frosken oppå hodet) */
   const oR = hr * (F === 'ugle' ? 0.34 : F === 'frosk' ? 0.36 : F === 'blekk' ? 0.28 : 0.28);
   [-1, 1].forEach(sd => {
-    let x = sd * hr * (F === 'frosk' ? 0.7 : F === 'blekk' ? 0.35 : 0.42), y = hr * 0.18, z = front;
+    let x = sd * hr * (F === 'frosk' ? 0.7 : F === 'blekk' ? 0.35 : F === 'hai' ? 0.5 : 0.42), y = hr * 0.18, z = front;
     if (F === 'frosk') { y = hr * 0.75; z = hr * 0.25; legg(kule(oR * 1.2, oR * 1.15, oR * 1.15, m), x, y, z - 0.04, hode); }
     if (F === 'blekk') { y = o.h * 0.15; z = o.l * 0.25; }
     if (F === 'snegl') { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, hr * 1.4, 8), m); st.rotation.z = -sd * 0.3; legg(st, x * 0.7 + sd * hr * 0.2, hr * 0.9, 0, hode); x = sd * hr * 0.7; y = hr * 1.6; z = hr * 0.05; }
@@ -577,7 +591,7 @@ function lagDyr(o, el, hatt) {
     const br = kule(oR * 0.95, oR * 0.18, oR * 0.2, svart); br.castShadow = false; br.rotation.z = sd * 0.5; legg(br, x + sd * oR * 0.05, y + oR * 0.95, z + oR * 0.45, hode);
   });
   /* munn, hoggtenner og værhår */
-  if (munnZ > -5) { const munn = kule(hr * (F === 'frosk' ? 0.8 : 0.28), hr * 0.06, hr * 0.08, svart); munn.castShadow = false; legg(munn, 0, munnY, munnZ, hode);
+  if (munnZ > -5) { const munn = kule(hr * (F === 'frosk' ? 0.8 : F === 'hai' ? 0.55 : 0.28), hr * 0.06, hr * 0.08, svart); munn.castShadow = false; legg(munn, 0, munnY, munnZ, hode);
     if (tenner) [-1, 1].forEach(sd => { const t = spiss(hr * 0.06, hr * 0.2, ben_); t.rotation.x = Math.PI; legg(t, sd * hr * (F === 'frosk' ? 0.4 : 0.15), munnY - hr * 0.1, munnZ + 0.01, hode); }); }
   if (['katt', 'mus', 'rev'].includes(F)) [-1, 1].forEach(sd => { for (let k = 0; k < 3; k++) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, hr * 0.9, 3), svart); v.rotation.z = Math.PI / 2 + (k - 1) * 0.2 * sd; legg(v, sd * hr * 0.5, -hr * 0.25 + (k - 1) * 0.04, munnZ - hr * 0.15, hode); } });
   /* ører */
@@ -632,6 +646,8 @@ function lagDyr(o, el, hatt) {
   if (F === 'hare') legg(kule(0.2, 0.2, 0.18, hvitT), 0, 0.05, -0.08, hale);
   else if (F === 'gris') { const k = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.035, 8, 16, Math.PI * 1.6), rosa); legg(k, 0, 0.05, -0.1, hale); }
   else if (F === 'mus' && o.buskhale) { const b = kule(0.22, 0.5, 0.22, m2); b.rotation.x = -0.3; legg(b, 0, 0.45, -0.25, hale); legg(kule(0.2, 0.22, 0.2, m2), 0, 0.95, -0.1, hale); }
+  else if (F === 'hai') { const a = kule(0.18, 0.2, 0.5, m); legg(a, 0, 0, -0.3, hale);
+    const ø = spiss(0.12, 0.8, m); ø.rotation.x = -0.75; legg(ø, 0, 0.3, -0.85, hale); const n = spiss(0.1, 0.55, m); n.rotation.x = -2.4; legg(n, 0, -0.2, -0.8, hale); }
   else if (F === 'love') { const a = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 1.1, 8), m); a.rotation.x = 0.7; legg(a, 0, 0.4, -0.45, hale); legg(kule(0.16, 0.2, 0.16, m2), 0, 0.85, -0.85, hale); }
   else if (F === 'mus' || F === 'katt') { const L = F === 'mus' ? 1.1 : 0.9; const a = new THREE.Mesh(new THREE.CylinderGeometry(0.03, F === 'katt' ? 0.07 : 0.05, L, 8), F === 'mus' ? rosa : m); a.rotation.x = F === 'katt' ? 0.6 : -1.2; legg(a, 0, L * (F === 'katt' ? 0.4 : 0.1), -L * 0.4, hale); }
   else if (F === 'rev' || F === 'ulv') { const b = kule(0.24, 0.24, 0.6, m); b.rotation.x = 0.5; legg(b, 0, 0.2, -0.45, hale); const t = kule(0.16, 0.16, 0.2, F === 'rev' ? hvitT : m2); legg(t, 0, 0.45, -0.95, hale); }

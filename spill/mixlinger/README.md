@@ -114,3 +114,12 @@ Evens engel og demon (egne design):
 - Nytt element ✨ lys (sterk mot mørke; mørke er sterk mot lys).
 - **Lysløve** ✨ – hvit med gullmanke, glorie og vinger. 👑 Legendarisk, fra egg.
 - **Demonløve** 🌑 – svart med rød manke, horn, vinger og flammer. 👑 Legendarisk, fra egg.
+
+## Versjon 0.15.0 – Bølgehai, Skyggekatt og Glødhjort
+
+Even ønsket tre nye dyr, og ett skulle være en hai:
+
+- Ny form `hai`: lang kropp, ryggfinne, sidefinner, halefinne, gjeller og rad med tenner, på korte bein.
+- **Bølgehai** 🦈 (vann) – vill i Jungelen, og kan komme fra egg.
+- **Skyggekatt** 🐈‍⬛ (mørke) – ⭐ sjelden, bare fra egg.
+- **Glødhjort** 🦌 (ild) – vill i Skogen, og kan komme fra egg.
