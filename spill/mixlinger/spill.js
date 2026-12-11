@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.11.0';
+const VERSJON = window.PL_VERSJON || '0.12.0';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -73,6 +73,8 @@ const ARTER = {
     kropp: {form: 'bjorn', farge: 0xf4f8ff, farge2: 0x9fd8ff, b: 1.0, h: 0.9, l: 1.15, ben: 0.4, hode: 0.8, pigger: 4, skjerf: 0x2aa84a, lue: 1}},
   nissepingvin: {jul: true, navn: 'Nissepingvin', ikon: '🐧', el: 'is', t: ['Gavekast', 'Isskli'],
     kropp: {form: 'pingvin', farge: 0x23283a, farge2: 0xd92a2a, b: 0.65, h: 0.85, l: 0.6, ben: 0.15, hode: 0.6, vinger: 1, lue: 1}},
+  pepperkaketiger: {jul: true, sj: 'super', navn: 'Pepperkaketiger', ikon: '🐅', el: 'ild', t: ['Kakeklo', 'Ingefærbrøl'],
+    kropp: {form: 'katt', farge: 0xb5651d, farge2: 0xffffff, b: 0.72, h: 0.62, l: 1.35, ben: 0.45, hode: 0.68, tigerstriper: 1, lue: 1, skjerf: 0x2aa84a}},
   stjerneugle: {jul: true, navn: 'Stjerneugle', ikon: '⭐', el: 'lyn', t: ['Stjerneskudd', 'Juleglans'],
     kropp: {form: 'ugle', farge: 0xffe14d, farge2: 0xd92a2a, b: 0.75, h: 0.9, l: 0.7, ben: 0.2, hode: 0.75, vinger: 1, skjerf: 0xd92a2a, lue: 1}},
   /* 0.10 (Even 11.12: gruve-biom bak steinraset) */
@@ -117,6 +119,13 @@ const STEDER = {
 /* Julelandet er åpent i juletida (1. desember til 6. januar) og kommer tilbake hver jul. Jule-Mixlinger du har fanget, beholder du for alltid. */
 const JULETID = (function () { const d = new Date(), m = d.getMonth(), dag = d.getDate(); return m === 11 || (m === 0 && dag <= 6); })();
 STEDER.jul.apen = JULETID || TESTMODUS;
+/* Pepperkakehuset (Even 11.12): én oppgave per dag i desember, premie på dag 24. Snilt: alle dager fram til i dag er åpne, så dager du gikk glipp av kan tas igjen, og ingenting går tapt. */
+const DAG_I_DAG = (function () { const q = new URLSearchParams(location.search).get('dag'); if (TESTMODUS && q) return Math.max(0, Math.min(24, q | 0)); const d = new Date(); return d.getMonth() === 11 ? Math.min(24, d.getDate()) : d.getMonth() === 0 && d.getDate() <= 6 ? 24 : 0; })();
+const OPPG = [['meter', 150, '🚶 Gå 150 meter'], ['fang', 1, '🎯 Fang 1 Mixling'], ['egg', 1, '🥚 Finn 1 egg'], ['svak', 2, '💫 Gjør 2 ville Mixlinger svake'], ['trekk', 25, '💥 Bruk trekk 25 ganger'], ['klekk', 1, '🐣 Klekk 1 egg']];
+const oppgFor = dag => dag === 24 ? ['fang', 2, '🎄 Fang 2 jule-Mixlinger'] : OPPG[(dag - 1) % OPPG.length];
+if (!s.tell || typeof s.tell !== 'object') s.tell = {};
+if (!s.kal || typeof s.kal !== 'object') s.kal = {gjort: [], oppg: null};
+if (!Array.isArray(s.kal.gjort)) s.kal.gjort = [];
 STEDER.gruve.apen = !!s.gruveApen;
 if (!STEDER[s.sted] || !STEDER[s.sted].apen) s.sted = 'skog';
 const STED = STEDER[s.sted], VILLE = STED.ville;
@@ -431,6 +440,26 @@ if (STED.krystaller) (function () {
   const l1 = new THREE.PointLight(0x7fe0ff, 0.8, 26); l1.position.set(0, 5, 0); scene.add(l1);
 })();
 
+/* Pepperkakehuset i leiren i Julelandet */
+const HUS = {x: -8.2, z: 7.2};
+if (STED.jul) (function () {
+  const g = new THREE.Group(); g.position.set(HUS.x, 0, HUS.z); g.rotation.y = 0.7; scene.add(g);
+  const kake = mat(0xb5651d), glasur = mat(0xffffff), snø = mat(0xf8fbff);
+  const vegg = boks(3.2, 2.2, 2.6, kake); vegg.position.y = 1.1; g.add(vegg);
+  [-1, 1].forEach(sd => { const t = boks(3.6, 0.18, 2.1, snø); t.position.set(0, 2.75, sd * 0.68); t.rotation.x = sd * 0.72; g.add(t);
+    const k = boks(3.7, 0.12, 0.12, glasur); k.position.set(0, 2.25, sd * 1.4); g.add(k); });
+  const dor = boks(0.8, 1.3, 0.1, mat(0x7a3a10)); dor.position.set(0, 0.65, 1.32); g.add(dor);
+  [-1, 1].forEach(sd => { const v = boks(0.6, 0.6, 0.1, mat(0xffe08a, {emissive: 0x806020})); v.position.set(sd * 1, 1.3, 1.32); g.add(v);
+    const r = boks(0.72, 0.08, 0.12, glasur); r.position.set(sd * 1, 1.64, 1.33); g.add(r); });
+  const SF = [0xd92a2a, 0x2aa84a, 0xffd23f, 0x2a7ad9, 0xff7ad0];
+  for (let i = 0; i < 12; i++) { const k = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), mat(SF[i % 5])); k.position.set(-1.4 + i * 0.26, 2.05, 1.36); g.add(k); }
+  [-1, 1].forEach(sd => { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.6, 10), mat(0xffffff)); st.position.set(sd * 0.75, 0.8, 1.9); g.add(st);
+    for (let k = 0; k < 4; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 6, 12), mat(0xd92a2a)); r.rotation.x = Math.PI / 2; r.position.set(sd * 0.75, 0.2 + k * 0.4, 1.9); g.add(r); } });
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  lagSkilt('🍪 Pepperkakehuset', '#8a3a10', HUS.x + 2.4, HUS.z + 2.2, 0.7, 3.2);
+  hindre.push({x: HUS.x, z: HUS.z, r: 2.1});
+})();
+
 /* Julelandet: gaver, snømenn og snø som faller */
 const snøfall = {p: null};
 if (STED.jul) (function () {
@@ -442,7 +471,7 @@ if (STED.jul) (function () {
     pakke.setColorAt(i, new THREE.Color(PF[i % 5])); const bc = new THREE.Color(BF[i % 3]); band.setColorAt(i, bc); band2.setColorAt(i, bc); }
   [pakke, band, band2].forEach(x => { x.castShadow = true; scene.add(x); });
   const snø = mat(0xf8fbff), kull = mat(0x222222), gul = mat(0xff8a1a), lue = mat(0xd92a2a);
-  [[6, 5], [-8, 30], [25, -20], [-30, -35], [40, 20], [-15, 55]].forEach(([x, z], i) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = i; scene.add(g);
+  [[6, 5.5], [-8, 30], [25, -20], [-30, -35], [40, 20], [-15, 55]].forEach(([x, z], i) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = i; scene.add(g);
     [[0.75, 0.6], [0.55, 1.6], [0.4, 2.35]].forEach(([r, y]) => { const k = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), snø); k.position.y = y; k.castShadow = true; g.add(k); });
     [-1, 1].forEach(sd => { const o = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), kull); o.position.set(sd * 0.14, 2.45, 0.36); g.add(o); });
     const ne = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.4, 8), gul); ne.rotation.x = Math.PI / 2; ne.position.set(0, 2.35, 0.55); g.add(ne);
@@ -585,6 +614,9 @@ function lagDyr(o, el) {
     const dusk = kule(hr * 0.17, hr * 0.17, hr * 0.17, hv); dusk.position.y = hr * 1.28; lue.add(dusk); }
   if (o.skjerf) { const sm = toon(o.skjerf), r = new THREE.Mesh(new THREE.TorusGeometry(o.b * 0.3, 0.09, 8, 20), sm); r.rotation.x = Math.PI / 2 + 0.5; legg(r, 0, o.ben + o.h * 0.8, o.l * 0.42);
     const e = kule(0.1, 0.28, 0.05, sm); e.rotation.z = 0.3; legg(e, o.b * 0.2, o.ben + o.h * 0.55, o.l * 0.55); }
+  if (o.tigerstriper) { const gm = toon(o.farge2);
+    for (let k = 0; k < 5; k++) { const z = o.l * (0.3 - k * 0.14), f = Math.sqrt(Math.max(0.15, 1 - Math.pow(z / (o.l * 0.55), 2))); legg(kule(o.b * 0.58 * f + 0.04, o.h * 0.62 * f + 0.04, 0.05, gm), 0, by, z); }
+    for (let k = -1; k <= 1; k++) { const st = kule(hr * 0.06, hr * 0.22, hr * 0.06, gm); st.rotation.z = k * 0.35; st.rotation.x = 0.5; legg(st, k * hr * 0.22, hr * 0.55, hr * 0.68, hode); } }
   if (o.striper) { const lm = new THREE.MeshBasicMaterial({color: o.farge2}); const P = [[0.9, 0.3, 0.5], [-0.9, 0.2, 0.3], [0.7, 0.6, -0.4], [-0.75, 0.55, -0.3], [0.3, 0.9, -0.2], [-0.35, 0.85, 0.1], [0.85, -0.2, -0.1], [-0.85, -0.25, 0.1]];
     P.forEach(([x, y, z], i) => { const st = kule(0.06, 0.3, 0.05, lm); st.rotation.set(i * 0.7, 0, 0.5 + i); st.castShadow = false; legg(st, x * o.b * 0.58, by + o.h * 0.1 + y * o.h * 0.5, z * o.l * 0.45); }); }
   if (o.blader) { const bm = toon(o.farge2), bm2 = toon(lys(o.farge2, 0.25));
@@ -729,7 +761,7 @@ let startet = false, pauset = false, dialog = false;
 addEventListener('keydown', e => {
   taster[e.code] = true;
   if (!startet || e.repeat) return;
-  if (e.code === 'KeyL' && !pauset && !$('velg').classList.contains('vis') && !$('reise').classList.contains('vis')) { if (dialog) lukkLag(); else apneLag(); return; }
+  if (e.code === 'KeyL' && !pauset && !$('velg').classList.contains('vis') && !$('reise').classList.contains('vis') && !$('kal').classList.contains('vis')) { if (dialog) lukkLag(); else apneLag(); return; }
   if (pauset || dialog) return;
   if (e.code === 'Digit1' || e.code === 'KeyQ') trekk(0);
   if (e.code === 'Digit2' || e.code === 'KeyF') trekk(1);
@@ -794,7 +826,7 @@ function treff(d, f, grunn, fra) {
   if (d.tilst === 'vandrer') d.tilst = 'jakter';
   if (d.liv <= d.maks * 0.3) {
     d.liv = Math.max(1, d.liv); d.tilst = 'svak'; d.svakT = 12;
-    d.svakBoble = boble('💫', d.g.userData.hoyde + 1, d.g);
+    d.svakBoble = boble('💫', d.g.userData.hoyde + 1, d.g); tell('svak');
     melding(`💫 ${d.a.navn} er svak! Gå bort og trykk ${TOUCH ? '🎯' : 'E'} for å fange den.`, 3200);
     gi_xp(1);
   }
@@ -837,7 +869,13 @@ function trekk(nr) {
       skudd.push({k, f, mål, x: f.x, z: f.z, t: 0});
     }
   });
+  if (brukt) tell('trekk');
   if (brukt && følgere[0]) melding(`${følgere[0].a.ikon} ${følgere.map(f => f.a.t[nr]).join(' + ')}!`, 900);
+}
+function tell(k, n) {
+  s.tell[k] = (s.tell[k] || 0) + (n || 1);
+  const o = s.kal.oppg; if (!o || o.ferdig || o.type !== k) return;
+  if (s.tell[k] - o.start >= o.mål) { o.ferdig = true; lagre(); melding(`🍪 Oppgaven for dag ${o.dag} er gjort! Gå til pepperkakehuset i Julelandet for å hente premien.`, 4200); }
 }
 function gi_xp(n) {
   følgere.forEach(f => {
@@ -849,6 +887,7 @@ function gi_xp(n) {
 }
 function nærSvak() { let best = null, bd = 4.5; ville.forEach(d => { if (d.tilst !== 'svak') return; const a = avst(d, sp); if (a < bd) { bd = a; best = d; } }); return best; }
 const vedKlode = () => Math.hypot(sp.x - KLODE.x, sp.z - KLODE.z) < 3.6;
+const vedHus = () => !!STED.jul && Math.hypot(sp.x - HUS.x, sp.z - HUS.z) < 4;
 const vedPass = () => !!STED.passTil && Math.hypot(sp.x - PASS.x, sp.z - (PASS.z + 4)) < 5;
 const harLava = () => følgere.some(f => f.m.art === 'lavagorilla');
 function brukPass() {
@@ -865,6 +904,7 @@ function fang() {
   if (!startet || pauset || dialog) return;
   const d = nærSvak(); if (!d && vedKlode()) { apneReise(); return; }
   if (!d && vedPass()) { brukPass(); return; }
+  if (!d && vedHus()) { apneKal(); return; }
   if (!d || d.fangT) return;
   d.tilst = 'fanget'; d.fangT = 1.2;
   const bur = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({color: 0x9ff0ff, transparent: true, opacity: 0.4}));
@@ -881,7 +921,7 @@ function fangFerdig(d) {
     s.mix.push(ny);
     let tekst = `🎉 Du fanget ${d.a.navn}!`;
     if (s.lag.length < MAKS_LAG) { s.lag.push(ny.id); byggLag(); tekst += ' Den blir med deg.'; } else tekst += ' Den venter i leiren.';
-    lagre(); melding(tekst, 3200); gi_xp(1); fjernVill(d); hud();
+    lagre(); melding(tekst, 3200); gi_xp(1); fjernVill(d); hud(); tell(ARTER[d.art].jul ? 'fang' : 'fangVanlig'); if (!ARTER[d.art].jul && s.kal.oppg && s.kal.oppg.dag !== 24) tell('fang');
   } else {
     d.forsok = (d.forsok || 0) + 1; d.tilst = 'svak'; d.svakT = Math.max(d.svakT, 6);
     gnister(d.x, 1, d.z, 0xffffff, 12);
@@ -900,7 +940,7 @@ function klekk(i) {
   if (ARTER[art].egg) tekst += ' Den finnes bare i egg!';
   if (s.lag.length < MAKS_LAG) { s.lag.push(ny.id); byggLag(); }
   gnister(sp.x, 1.5, sp.z, 0xfff07a, 30);
-  lagre(); melding(tekst, 4200); hud();
+  lagre(); melding(tekst, 4200); hud(); tell('klekk');
 }
 
 /* ---------- Lag-menyen ---------- */
@@ -961,6 +1001,40 @@ lerret.addEventListener('pointerdown', e => {
   if (Math.hypot(sp.x - KLODE.x, sp.z - KLODE.z) < 9) apneReise(); else melding('🌍 Gå nærmere jordkloden for å reise', 1800);
 });
 
+/* ---------- Pepperkakehuset: dagens oppgave ---------- */
+function apneKal() { if (!startet || pauset) return; dialog = true; tegnKal(); $('kal').classList.add('vis'); if (window.EVNPauseInert) EVNPauseInert($('kal')); ($('kal').querySelector('.kalvalg') || $('kalLukk')).focus(); }
+function lukkKal() { dialog = false; $('kal').classList.remove('vis'); if (window.EVNPauseInert) EVNPauseInert(null); sist = performance.now(); }
+function tegnKal() {
+  const o = s.kal.oppg, el = $('kalOppg'), rute = $('kalRuter');
+  if (!DAG_I_DAG) { el.innerHTML = '<p class="styring">Pepperkakehuset har oppgaver fra 1. til 24. desember. Kom tilbake da! 🎄</p>'; rute.innerHTML = ''; return; }
+  if (o) {
+    const igjen = Math.max(0, o.mål - ((s.tell[o.type] || 0) - o.start)), vis = o.type === 'meter' ? Math.ceil(igjen) + ' m igjen' : igjen + ' igjen';
+    el.innerHTML = `<p style="font-size:18px;font-weight:800;margin:6px 0">Dag ${o.dag}: ${o.tekst}</p>` + (o.ferdig ? `<button class="stor kalvalg" id="kalHent" type="button" style="font-size:22px;min-height:50px">🎁 Hent premien!</button>` : `<p class="styring">${vis}. ${o.dag === 24 ? 'Jule-Mixlinger finner du her i Julelandet.' : 'Du kan gjøre den hvor som helst.'}</p>`);
+    const h = $('kalHent'); if (h) h.addEventListener('click', hentPremie);
+  } else {
+    const neste = []; for (let d = 1; d <= DAG_I_DAG; d++) if (!s.kal.gjort.includes(d)) neste.push(d);
+    el.innerHTML = neste.length ? '<p class="styring" style="margin:4px 0">Velg en luke. Har du gått glipp av en dag, kan du ta den nå!</p>' : '<p class="styring">Du har gjort alle lukene til nå! Kom tilbake i morgen 🎄</p>';
+  }
+  rute.innerHTML = '';
+  for (let d = 1; d <= 24; d++) { const b = document.createElement('button'); b.type = 'button'; const gjort = s.kal.gjort.includes(d), apen = d <= DAG_I_DAG && !gjort && !o;
+    b.className = 'kalrute' + (gjort ? ' gjort' : '') + (apen ? ' kalvalg' : ''); b.disabled = !apen; b.textContent = gjort ? '✅' : d === 24 ? (d <= DAG_I_DAG ? '🐅' : '🔒') : d <= DAG_I_DAG ? d : '🔒';
+    b.setAttribute('aria-label', `Dag ${d}` + (gjort ? ', gjort' : d > DAG_I_DAG ? ', ikke åpen ennå' : ''));
+    if (apen) b.addEventListener('click', () => { const [type, mål, tekst] = oppgFor(d); s.kal.oppg = {dag: d, type, mål, tekst, start: s.tell[type] || 0, ferdig: false}; lagre(); tegnKal(); const f = $('kalLukk'); if (f) f.focus(); });
+    rute.appendChild(b); }
+}
+function hentPremie() {
+  const o = s.kal.oppg; if (!o || !o.ferdig) return;
+  s.kal.gjort.push(o.dag); s.kal.oppg = null;
+  if (o.dag === 24) {
+    const ny = {id: s.neste++, art: 'pepperkaketiger', niva: 10, xp: 0}; s.mix.push(ny); if (s.lag.length < MAKS_LAG) { s.lag.push(ny.id); byggLag(); }
+    melding('🐅🎄 GOD JUL! Du fikk Pepperkaketigeren! Den er din for alltid.', 5200); gnister(sp.x, 1.5, sp.z, 0xffd23f, 40);
+  } else if (o.dag % 4 === 0 && s.egg.length < MAKS_EGG) { s.egg.push(0); melding(`🎁 Premie for dag ${o.dag}: et egg! 🥚`, 3200); }
+  else { gi_xp(3); melding(`🎁 Premie for dag ${o.dag}: Mixlingene dine fikk ekstra XP! ⭐`, 3200); }
+  lagre(); hud(); tegnKal();
+}
+$('kalLukk').addEventListener('click', lukkKal);
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('kal').classList.contains('vis')) { e.preventDefault(); e.stopImmediatePropagation(); lukkKal(); } }, true);
+
 /* ---------- Startvalg ---------- */
 function visStartvalg() {
   dialog = true; const l = $('velgListe'); l.innerHTML = '';
@@ -1002,7 +1076,7 @@ function oppdater(dt) {
   const fart = 6.5 * Math.min(1, l);
   const fx = sp.x, fz = sp.z;
   sp.x += mx * fart * dt; sp.z += mz * fart * dt; skyvUt(sp, 0.45);
-  const steg = Math.hypot(sp.x - fx, sp.z - fz); sp.gått += steg;
+  const steg = Math.hypot(sp.x - fx, sp.z - fz); sp.gått += steg; if (steg > 0) tell('meter', steg);
   if (l > 0.1) sp.rot = snu(sp.rot, Math.atan2(mx, mz), dt * 12);
   robotAnim(l > 0.1 ? 'Running' : 'Idle');
   if (sp.mixer) sp.mixer.update(dt);
@@ -1022,7 +1096,7 @@ function oppdater(dt) {
     const e = eggSteder[i]; e.mesh.rotation.y += dt; e.mesh.position.y = 0.4 + Math.sin(performance.now() / 300 + i) * 0.08;
     if (Math.hypot(sp.x - e.x, sp.z - e.z) < 1.6) {
       if (s.egg.length >= MAKS_EGG) { if (!e.meldt) { e.meldt = true; melding('🧺 Eggkurven er full! Gå litt, så klekkes eggene.', 2400); } continue; }
-      scene.remove(e.mesh, e.glod); eggSteder.splice(i, 1); s.egg.push(0); lagre(); hud();
+      scene.remove(e.mesh, e.glod); eggSteder.splice(i, 1); s.egg.push(0); lagre(); hud(); tell('egg');
       melding(`🥚 Du fant et egg! Gå ${EGG_METER} meter, så klekkes det.`, 3000);
       setTimeout(nyttEgg, 40000);
     } else e.meldt = false;
@@ -1113,10 +1187,10 @@ function oppdater(dt) {
   for (let i = partikler.length - 1; i >= 0; i--) { const p = partikler[i]; p.t -= dt; p.vy -= 9 * dt; p.p.position.x += p.vx * dt; p.p.position.y = Math.max(0.05, p.p.position.y + p.vy * dt); p.p.position.z += p.vz * dt; p.m.opacity = Math.min(1, p.t * 2); if (p.t <= 0) { scene.remove(p.p); partikler.splice(i, 1); } }
   flammer.forEach((f, i) => { f.scale.y = 0.8 + Math.sin(performance.now() / 90 + i) * 0.3; });
 
-  const svak = nærSvak(), reis = !svak && vedKlode(), pass = !svak && !reis && vedPass(), hk = svak ? 'fang' : reis ? 'reis' : pass ? 'pass' : '';
+  const svak = nærSvak(), reis = !svak && vedKlode(), pass = !svak && !reis && vedPass(), hus = !svak && !reis && !pass && vedHus(), hk = svak ? 'fang' : reis ? 'reis' : pass ? 'pass' : hus ? 'hus' : '';
   const kn = $('knappHandling'); kn.hidden = !hk;
-  if (hk && kn.dataset.m !== hk) { kn.dataset.m = hk; kn.innerHTML = '<kbd>E</kbd>' + (hk === 'fang' ? '🎯' : hk === 'reis' ? '🌍' : STED.passTil === 'skog' ? '🌲' : '⛏️'); kn.setAttribute('aria-label', hk === 'fang' ? 'Fang' : hk === 'reis' ? 'Reis videre' : 'Gruva'); }
-  $('hint').textContent = svak ? (TOUCH ? `Trykk 🎯 for å fange ${svak.a.navn}` : `Trykk E for å fange ${svak.a.navn}`) : reis ? (TOUCH ? 'Trykk 🌍 for å reise videre' : 'Trykk E for å reise videre') : pass ? (STED.passTil === 'skog' ? 'Trykk ' + (TOUCH ? '🌲' : 'E') + ' for å gå ut av gruva' : s.gruveApen ? 'Trykk ' + (TOUCH ? '⛏️' : 'E') + ' for å gå inn i gruva' : 'Trykk ' + (TOUCH ? '⛏️' : 'E') + ' ved steinraset') : '';
+  if (hk && kn.dataset.m !== hk) { kn.dataset.m = hk; kn.innerHTML = '<kbd>E</kbd>' + (hk === 'fang' ? '🎯' : hk === 'reis' ? '🌍' : hk === 'hus' ? '🍪' : STED.passTil === 'skog' ? '🌲' : '⛏️'); kn.setAttribute('aria-label', hk === 'fang' ? 'Fang' : hk === 'reis' ? 'Reis videre' : hk === 'hus' ? 'Pepperkakehuset' : 'Gruva'); }
+  $('hint').textContent = svak ? (TOUCH ? `Trykk 🎯 for å fange ${svak.a.navn}` : `Trykk E for å fange ${svak.a.navn}`) : reis ? (TOUCH ? 'Trykk 🌍 for å reise videre' : 'Trykk E for å reise videre') : pass ? (STED.passTil === 'skog' ? 'Trykk ' + (TOUCH ? '🌲' : 'E') + ' for å gå ut av gruva' : s.gruveApen ? 'Trykk ' + (TOUCH ? '⛏️' : 'E') + ' for å gå inn i gruva' : 'Trykk ' + (TOUCH ? '⛏️' : 'E') + ' ved steinraset') : hus ? 'Trykk ' + (TOUCH ? '🍪' : 'E') + ' for å gå inn i pepperkakehuset' : '';
   if (snøfall.p) { const a = snøfall.p.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * 2.2; if (y < 0) y += 20; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(y + i) * dt * 0.3); } a.needsUpdate = true; snøfall.p.position.set(sp.x, 0, sp.z); }
   klode.rotation.y += dt * 0.6; klode.userData.glod.material.opacity = 0.3 + Math.abs(Math.sin(performance.now() / 500)) * 0.4;
 
@@ -1207,5 +1281,5 @@ EVNNullstill({
   plasser: el => { $('startBtn').after(el); }, vis: () => !startet
 });
 /* Testkrok for automatiske tester (bare med ?test) */
-if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag, lagDyr, ARTER, scene, kamera, PASS, VERDEN, BOSS, apneReise, lukkReise, reisTil, STED, KLODE};
+if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag, lagDyr, ARTER, scene, kamera, PASS, VERDEN, BOSS, HUS, apneKal, lukkKal, DAG_I_DAG, tell, apneReise, lukkReise, reisTil, STED, KLODE};
 })();

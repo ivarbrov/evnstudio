@@ -93,3 +93,9 @@ Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.
 - Bossen er en kjempestor Lavagorilla på nivå 25 med 700 liv og egen livbar øverst. Den slår i bakken (2 ❤️) når du er nær, og kaster lavaklumper når du er langt unna (1 ❤️).
 - Du må ha alle 3 Mixlingene med deg. Ellers brøler den og dytter deg ut.
 - Slår du den, får du en Lavagorilla på nivå 10. Bossen kommer tilbake etter 3 minutter. Går du ut av fjellet, får bossen livet sitt tilbake.
+
+## Versjon 0.12.0 – pepperkakehuset (Even 11.12: «et pepperkakehus som gir deg en oppgave hver dag, belønning på dag 24 er pepperkake-🐅»)
+- 🍪 Pepperkakehus i leiren i Julelandet med en kalender med 24 luker. Hver luke er en liten oppgave (gå, fang, finn egg, gjør svake, bruk trekk, klekk), og den kan gjøres hvor som helst.
+- Premier: ekstra XP, og et egg hver fjerde dag. Dag 24: 🐅 Pepperkaketiger (🌟 supersjelden, nivå 10) for oppgaven «Fang 2 jule-Mixlinger».
+- Snilt: alle luker fram til dagens dato er åpne, så dager du gikk glipp av kan tas igjen. Ingen rekker som brytes, og ingenting går tapt. Fra 25. desember til 6. januar er alle 24 åpne. Testmodus kan velge dag med `?test&dag=N`.
+- Lagring: `tell` (tellere) og `kal` (`gjort`, `oppg`).
