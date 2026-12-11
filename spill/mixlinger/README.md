@@ -21,6 +21,12 @@ Evens spill i Pokémon-stil med egne skapninger (idé 13.11.2026, tatt opp igjen
 - Mixlingene får XP og går opp i nivå.
 - Lagring: `mixlinger-v1` (testmodus `?test`: `mixlinger-test-v1`).
 
+## Versjon 0.2.0 – kule og farlige (Even 11.12)
+- Even syntes Mixlingene så feil ut og valgte «kule og farlige».
+- Alle har sinte øyenbryn og en kraft-aura på bakken i elementfargen.
+- Pigger på ryggen, horn, støttenner, vinger som flakser og flammer på halen, ulikt for hver art.
+- Kraften vises over hver Mixling (⚡) og i lag-menyen. Mixlingene er større.
+
 Felles løsninger: EVN-PAUSE v2 (med kart) og EVN-NULLSTILL v1 kopiert uendret fra Pets-landsbyen 0.2.0 (som har dem fra Min Bondegård 0.43.0), `statistikk.js`, EVN-roboten (`ecoins/helt-robot-v2.glb`), Three.js r128 fra `vendor/`. Ingen EVN Game Template er implementert ennå.
 
 Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.

@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.1.0';
+const VERSJON = window.PL_VERSJON || '0.2.0';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -21,30 +21,30 @@ const EL = {
 const STERK = {ild: 'plante', plante: 'vann', vann: 'ild'};
 const ARTER = {
   froggnist: {navn: 'Froggnist', ikon: '🐸', el: 'ild', start: true, t: ['Ildhopp', 'Flammetunge'],
-    kropp: {farge: 0xff6a2a, farge2: 0xffd23f, b: 0.9, h: 0.55, l: 0.9, ben: 0.25, hode: 0.7, snute: 0.8, øre: 0.05, hale: 0.05, froskeoyne: true}},
+    kropp: {farge: 0xff6a2a, farge2: 0xffd23f, b: 0.9, h: 0.55, l: 0.9, ben: 0.25, hode: 0.7, snute: 0.8, øre: 0.05, hale: 0.05, froskeoyne: true, horn: 1, pigger: 4, flammer: 1}},
   bobblopus: {navn: 'Bobblopus', ikon: '🐙', el: 'vann', start: true, t: ['Bobleslag', 'Vannstråle'],
-    kropp: {farge: 0x4f8dff, farge2: 0xa8d8ff, b: 0.9, h: 0.9, l: 0.9, ben: 0.35, hode: 0.6, snute: 0.8, øre: 0.05, hale: 0.05, blekk: true}},
+    kropp: {farge: 0x4f8dff, farge2: 0xa8d8ff, b: 0.9, h: 0.9, l: 0.9, ben: 0.35, hode: 0.6, snute: 0.8, øre: 0.05, hale: 0.05, blekk: true, pigger: 3, horn: 1}},
   kvistbamse: {navn: 'Kvistbamse', ikon: '🐻', el: 'plante', start: true, t: ['Kvistklem', 'Bladvirvel'],
-    kropp: {farge: 0x8a5a32, farge2: 0x5fd35f, b: 1.0, h: 0.85, l: 1.2, ben: 0.45, hode: 0.65, snute: 0.9, øre: 0.25, hale: 0.15, kvister: true}},
+    kropp: {farge: 0x8a5a32, farge2: 0x5fd35f, b: 1.0, h: 0.85, l: 1.2, ben: 0.45, hode: 0.65, snute: 0.9, øre: 0.25, hale: 0.15, kvister: true, pigger: 5, horn: 1}},
   gnistmus: {navn: 'Gnistmus', ikon: '🐭', el: 'ild', t: ['Gnistbitt', 'Glødkule'],
-    kropp: {farge: 0xffb02e, farge2: 0xff4a1a, b: 0.45, h: 0.4, l: 0.7, ben: 0.2, hode: 0.4, snute: 1.2, øre: 0.3, hale: 0.7}},
+    kropp: {farge: 0xffb02e, farge2: 0xff4a1a, b: 0.45, h: 0.4, l: 0.7, ben: 0.2, hode: 0.4, snute: 1.2, øre: 0.3, hale: 0.7, pigger: 3, flammer: 1}},
   glodrev: {navn: 'Glødrev', ikon: '🦊', el: 'ild', t: ['Flammehale', 'Askesky'],
-    kropp: {farge: 0xd9361f, farge2: 0x2a1a14, b: 0.5, h: 0.5, l: 1.0, ben: 0.45, hode: 0.45, snute: 1.4, øre: 0.4, hale: 0.9}},
+    kropp: {farge: 0xd9361f, farge2: 0x2a1a14, b: 0.5, h: 0.5, l: 1.0, ben: 0.45, hode: 0.45, snute: 1.4, øre: 0.4, hale: 0.9, horn: 1, flammer: 1, pigger: 3}},
   pyttand: {navn: 'Pyttand', ikon: '🦆', el: 'vann', t: ['Plask', 'Pyttbombe'],
-    kropp: {farge: 0x7fd4e8, farge2: 0xffc23f, b: 0.6, h: 0.55, l: 0.8, ben: 0.3, hals: 0.3, hode: 0.45, snute: 1.5, øre: 0.05, hale: 0.2}},
+    kropp: {farge: 0x7fd4e8, farge2: 0xffc23f, b: 0.6, h: 0.55, l: 0.8, ben: 0.3, hals: 0.3, hode: 0.45, snute: 1.5, øre: 0.05, hale: 0.2, vinger: 1, pigger: 2}},
   regnsnegl: {navn: 'Regnsnegl', ikon: '🐌', el: 'vann', t: ['Slimskli', 'Regnsky'],
-    kropp: {farge: 0x5fb8c9, farge2: 0x2f6fa0, b: 0.6, h: 0.7, l: 1.1, ben: 0.1, hode: 0.45, snute: 1, øre: 0.4, hale: 0.3}},
+    kropp: {farge: 0x5fb8c9, farge2: 0x2f6fa0, b: 0.6, h: 0.7, l: 1.1, ben: 0.1, hode: 0.45, snute: 1, øre: 0.4, hale: 0.3, pigger: 4, horn: 1}},
   mosegris: {navn: 'Mosegris', ikon: '🐷', el: 'plante', t: ['Mosetakling', 'Frøspytt'],
-    kropp: {farge: 0x7cbf4a, farge2: 0x4a7a2a, b: 0.8, h: 0.6, l: 1.1, ben: 0.35, hode: 0.55, snute: 1.1, øre: 0.25, hale: 0.25}},
+    kropp: {farge: 0x7cbf4a, farge2: 0x4a7a2a, b: 0.8, h: 0.6, l: 1.1, ben: 0.35, hode: 0.55, snute: 1.1, øre: 0.25, hale: 0.25, pigger: 5, tenner: 1}},
   sopphare: {navn: 'Sopphare', ikon: '🐰', el: 'plante', t: ['Sopphopp', 'Sporesky'],
-    kropp: {farge: 0xf0e6d0, farge2: 0xd9362a, b: 0.5, h: 0.5, l: 0.7, ben: 0.3, hode: 0.45, snute: 1, øre: 0.7, hale: 0.15, sopp: true}},
+    kropp: {farge: 0xf0e6d0, farge2: 0xd9362a, b: 0.5, h: 0.5, l: 0.7, ben: 0.3, hode: 0.45, snute: 1, øre: 0.7, hale: 0.15, sopp: true, horn: 1, pigger: 2}},
   /* bare fra egg */
   krystallkatt: {navn: 'Krystallkatt', ikon: '🐱', el: 'vann', egg: true, t: ['Krystallklo', 'Isregn'],
-    kropp: {farge: 0xc9f0ff, farge2: 0x7a5cff, b: 0.55, h: 0.5, l: 1.0, ben: 0.4, hode: 0.5, snute: 1, øre: 0.35, hale: 0.8}},
+    kropp: {farge: 0xc9f0ff, farge2: 0x7a5cff, b: 0.55, h: 0.5, l: 1.0, ben: 0.4, hode: 0.5, snute: 1, øre: 0.35, hale: 0.8, pigger: 4, vinger: 1}},
   solugle: {navn: 'Solugle', ikon: '🦉', el: 'ild', egg: true, t: ['Solvinge', 'Stjerneskudd'],
-    kropp: {farge: 0xffd23f, farge2: 0xff7a1a, b: 0.7, h: 0.8, l: 0.7, ben: 0.25, hode: 0.65, snute: 0.7, øre: 0.3, hale: 0.3}},
+    kropp: {farge: 0xffd23f, farge2: 0xff7a1a, b: 0.7, h: 0.8, l: 0.7, ben: 0.25, hode: 0.65, snute: 0.7, øre: 0.3, hale: 0.3, vinger: 1, horn: 1, flammer: 1}},
   blomsterhjort: {navn: 'Blomsterhjort', ikon: '🦌', el: 'plante', egg: true, t: ['Gevirstøt', 'Blomsterregn'],
-    kropp: {farge: 0xffb3d9, farge2: 0x5fd35f, b: 0.6, h: 0.6, l: 1.3, ben: 0.9, hals: 0.4, hode: 0.45, snute: 1.3, øre: 0.6, hale: 0.2}}
+    kropp: {farge: 0xffb3d9, farge2: 0x5fd35f, b: 0.6, h: 0.6, l: 1.3, ben: 0.9, hals: 0.4, hode: 0.45, snute: 1.3, øre: 0.6, hale: 0.2, horn: 2, pigger: 3}}
 };
 const VILLE = ['gnistmus', 'glodrev', 'pyttand', 'regnsnegl', 'mosegris', 'sopphare'];
 const EGGARTER = ['krystallkatt', 'solugle', 'blomsterhjort', 'gnistmus', 'glodrev', 'pyttand', 'regnsnegl', 'mosegris', 'sopphare'];
@@ -64,6 +64,7 @@ s.neste = Math.max(s.neste | 0, ...s.mix.map(m => m.id + 1), 1);
 function lagre() { try { localStorage.setItem(NOKKEL, JSON.stringify(s)); } catch (e) {} }
 const finnMix = id => s.mix.find(m => m.id === id);
 const kraft = m => m.niva * 10 + (ARTER[m.art].egg ? 6 : 0) + (ARTER[m.art].start ? 3 : 0);
+const kraftTekst = m => `${ARTER[m.art].ikon} ⚡${kraft(m)}`;
 
 /* ---------- Tilfeldig, men lik hver gang for verden ---------- */
 let frø = 20261211;
@@ -201,9 +202,27 @@ function lagDyr(o, el) {
   const hale = boks(0.15, 0.15, o.hale || 0.3, m2); hale.position.set(0, o.ben + o.h * 0.8, -o.l / 2 - (o.hale || 0.3) / 2); hale.rotation.x = -0.5; kropp.add(hale);
   if (o.kvister) [-1, 1].forEach(sd => { const k = boks(0.1, 0.5, 0.1, mat(0x5a3a20)); k.position.set(sd * 0.2, o.hode * 0.6, 0); k.rotation.z = sd * 0.5; hode.add(k); const bl = boks(0.25, 0.08, 0.25, m2); bl.position.set(sd * 0.32, o.hode * 0.85, 0); hode.add(bl); });
   if (o.sopp) { const h = boks(0.6, 0.2, 0.6, m2); h.position.set(0, o.hode * 0.55, -0.1); hode.add(h); }
+  /* kule og farlige (Even 11.12): pigger, horn, støttenner, vinger, flammer og sinte øyenbryn */
+  const elF = EL[el].farge, pigM = mat(new THREE.Color(elF).multiplyScalar(0.75).getHex()), benM = mat(0xf2e6c9);
+  [-1, 1].forEach(sd => { const br = boks(o.hode * 0.38, 0.07, 0.08, new THREE.MeshBasicMaterial({color: 0x111111})); br.castShadow = false;
+    br.position.set(sd * o.hode * 0.28, (o.froskeoyne ? o.hode * 0.5 : o.hode * 0.15) + 0.14, (o.froskeoyne ? o.hode * 0.2 + 0.16 : o.hode * (o.snute || 1.2) / 2 + 0.01)); br.rotation.z = sd * 0.45; hode.add(br); });
+  if (o.pigger) for (let i = 0; i < o.pigger; i++) { const p = new THREE.Mesh(new THREE.ConeGeometry(0.13 + o.b * 0.06, 0.45 + o.h * 0.2, 4), pigM); p.castShadow = true;
+    p.position.set(0, o.ben + o.h + 0.18, o.l * 0.35 - i * (o.l * 0.8 / Math.max(1, o.pigger - 1))); p.rotation.x = -0.35; kropp.add(p); }
+  if (o.horn) [-1, 1].forEach(sd => { const h = new THREE.Mesh(new THREE.ConeGeometry(0.08 * (o.horn > 1 ? 1.3 : 1), 0.45 * (o.horn > 1 ? 1.6 : 1), 4), benM); h.castShadow = true;
+    h.position.set(sd * o.hode * 0.3, o.hode * 0.5 + 0.2, 0); h.rotation.z = -sd * 0.45; h.rotation.x = 0.3; hode.add(h); });
+  if (o.tenner) [-1, 1].forEach(sd => { const h = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.3, 4), benM); h.position.set(sd * o.hode * 0.3, -o.hode * 0.2, o.hode * (o.snute || 1.2) / 2); h.rotation.x = -2.6; hode.add(h); });
+  const vinger = [];
+  if (o.vinger) [-1, 1].forEach(sd => { const pv = new THREE.Group(); pv.position.set(sd * o.b / 2, o.ben + o.h * 0.8, 0); const v = boks(o.b * 1.1, 0.06, o.l * 0.7, mat(new THREE.Color(o.farge2 || o.farge).getHex())); v.position.x = sd * o.b * 0.55; pv.add(v);
+    const tupp = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.4, 4), pigM); tupp.position.set(sd * o.b * 1.1, 0, -o.l * 0.3); tupp.rotation.x = -1.4; pv.add(tupp); kropp.add(pv); vinger.push({pv, sd}); });
+  const flammeL = [];
+  if (o.flammer) { const fm = new THREE.MeshBasicMaterial({color: elF}), fm2 = new THREE.MeshBasicMaterial({color: 0xffe14d});
+    for (let i = 0; i < 4; i++) { const f = boks(0.16, 0.3, 0.16, i % 2 ? fm2 : fm); f.castShadow = false; f.position.set((i - 1.5) * 0.12, o.ben + o.h * 0.6, -o.l / 2 - 0.12 - (i % 2) * 0.12); kropp.add(f); flammeL.push(f); } }
+  /* kraft-aura på bakken */
+  const aura = new THREE.Mesh(new THREE.RingGeometry(Math.max(o.b, o.l) * 0.55, Math.max(o.b, o.l) * 0.75, 4), new THREE.MeshBasicMaterial({color: elF, transparent: true, opacity: 0.55, side: THREE.DoubleSide}));
+  aura.rotation.x = -Math.PI / 2; aura.position.y = 0.04; g.add(aura);
   /* elementmerke på ryggen */
   const merke = boks(0.22, 0.22, 0.22, new THREE.MeshBasicMaterial({color: EL[el].farge})); merke.position.set(0, o.ben + o.h + 0.12, -o.l * 0.15); merke.castShadow = false; kropp.add(merke);
-  g.userData = {kropp, hode, ben, hale, m, m2, fase: rnd() * 6, hoyde: o.ben + o.h + (o.hals || 0) + o.hode};
+  g.userData = {kropp, hode, ben, hale, m, m2, vinger, flammeL, aura, fase: rnd() * 6, hoyde: o.ben + o.h + (o.hals || 0) + o.hode};
   return g;
 }
 function animerDyr(g, fart, dt) {
@@ -212,6 +231,9 @@ function animerDyr(g, fart, dt) {
   u.ben.forEach((b, i) => { b.rotation.x = Math.sin(u.fase + (i % 2 ? Math.PI : 0)) * sv; });
   u.kropp.position.y = Math.abs(Math.sin(u.fase)) * 0.08 * Math.min(1, fart);
   u.hale.rotation.y = Math.sin(u.fase * 0.7) * 0.4;
+  u.vinger.forEach(w => { w.pv.rotation.z = w.sd * (0.2 + Math.sin(u.fase * 1.5) * 0.35); });
+  u.flammeL.forEach((f, i) => { f.scale.y = 0.7 + Math.abs(Math.sin(u.fase * 2 + i)) * 0.8; });
+  u.aura.rotation.z += dt * 1.5; u.aura.material.opacity = 0.35 + Math.sin(u.fase * 0.8) * 0.2;
 }
 
 /* ---------- Spilleren: EVN-roboten ---------- */
@@ -241,9 +263,9 @@ function byggLag() {
   følgere.forEach(f => { scene.remove(f.g); f.navn.el.remove(); bobler.splice(bobler.indexOf(f.navn), 1); });
   følgere = s.lag.map((id, i) => {
     const m = finnMix(id), a = ARTER[m.art];
-    const g = lagDyr(a.kropp, a.el); g.scale.setScalar(1.1); scene.add(g);
+    const g = lagDyr(a.kropp, a.el); g.scale.setScalar(1.6); scene.add(g);
     const f = {m, a, g, x: sp.x + 1.5 * (i - 1), z: sp.z + 2, rot: sp.rot, fart: 0, cd1: 0, cd2: 0, hopp: 0};
-    f.navn = boble(`${a.ikon} ${m.niva}`, a.kropp.ben + a.kropp.h + a.kropp.hode + 1.3, g); f.navn.el.classList.add('liten');
+    f.navn = boble(kraftTekst(m), (a.kropp.ben + a.kropp.h + a.kropp.hode) * 1.6 + 1, g); f.navn.el.classList.add('liten');
     g.position.set(f.x, 0, f.z);
     return f;
   });
@@ -266,11 +288,11 @@ function nyVill(art, plass) {
   const a = ARTER[art], p = plass || ledigPlass();
   const avst0 = Math.hypot(p.x, p.z);
   const niva = Math.max(1, Math.min(8, Math.round(1 + (avst0 - LEIR) / 18 + (tilf() - 0.5) * 2)));
-  const g = lagDyr(a.kropp, a.el); scene.add(g);
+  const g = lagDyr(a.kropp, a.el); g.scale.setScalar(1.5); scene.add(g);
   const maks = 8 + niva * 4;
   const d = {art, a, g, niva, maks, liv: maks, x: p.x, z: p.z, hjem: {x: p.x, z: p.z}, rot: tilf() * 6, fart: 0, tilst: 'vandrer', maal: null, vent: tilf() * 3, skyv: {x: 0, z: 0}, glimt: 0, angrepT: 0, svakT: 0};
   const bar = document.createElement('div'); bar.className = 'livbar'; bar.innerHTML = '<i></i><span></span>'; $('bobler').appendChild(bar); d.bar = bar;
-  bar.lastChild.textContent = `${a.ikon} ${niva}`; bar.style.display = 'none';
+  bar.lastChild.textContent = kraftTekst({art, niva}); bar.style.display = 'none';
   g.position.set(d.x, 0, d.z);
   ville.push(d); return d;
 }
@@ -402,7 +424,7 @@ function gi_xp(n) {
   følgere.forEach(f => {
     f.m.xp += n;
     const trengs = f.m.niva * 3;
-    if (f.m.xp >= trengs && f.m.niva < 50) { f.m.xp -= trengs; f.m.niva++; gnister(f.x, 1.5, f.z, 0xffe14d, 24); melding(`⭐ ${f.a.navn} gikk opp til nivå ${f.m.niva}!`, 2600); f.navn.el.textContent = `${f.a.ikon} ${f.m.niva}`; }
+    if (f.m.xp >= trengs && f.m.niva < 50) { f.m.xp -= trengs; f.m.niva++; gnister(f.x, 1.5, f.z, 0xffe14d, 24); melding(`⭐ ${f.a.navn} gikk opp til nivå ${f.m.niva}!`, 2600); f.navn.el.textContent = kraftTekst(f.m); }
   });
   lagre();
 }
@@ -452,7 +474,7 @@ function lagKort(m, klikk, med) {
   b.innerHTML = `<span class="ik"></span><span><b></b><small></small></span>`;
   b.querySelector('.ik').textContent = a.ikon;
   b.querySelector('b').textContent = `${a.navn} ${EL[a.el].ikon}` + (med ? ' ✅' : '');
-  b.querySelector('small').textContent = m.niva ? `Nivå ${m.niva} · ${a.t[0]} og ${a.t[1]}` : `${a.t[0]} og ${a.t[1]}`;
+  b.querySelector('small').textContent = m.niva ? `⚡ Kraft ${kraft(m)} · nivå ${m.niva} · ${a.t[0]} og ${a.t[1]}` : `${a.t[0]} og ${a.t[1]}`;
   b.addEventListener('click', klikk); return b;
 }
 function tegnLag() {
@@ -605,7 +627,7 @@ function oppdater(dt) {
   $('hint').textContent = svak ? (TOUCH ? `Trykk 🎯 for å fange ${svak.a.navn}` : `Trykk E for å fange ${svak.a.navn}`) : '';
 
   synkTrær();
-  const kd = innerWidth < innerHeight ? 15 : 12;
+  const kd = innerWidth < innerHeight ? 14 : 11;
   kamera.position.lerp(new THREE.Vector3(sp.x, kd * 1.25, sp.z + kd * 0.8), 1 - Math.pow(0.001, dt));
   kamera.lookAt(sp.x, 1, sp.z);
   sol.position.set(sp.x + 15, 30, sp.z + 10); sol.target.position.set(sp.x, 0, sp.z);
@@ -616,7 +638,7 @@ const v3 = new THREE.Vector3();
 function tilSkjerm(x, y, z, el) { v3.set(x, y, z).project(kamera); if (v3.z > 1 || Math.abs(v3.x) > 1.2 || Math.abs(v3.y) > 1.2) { el.style.display = 'none'; return; } el.style.display = ''; el.style.transform = `translate(${(v3.x + 1) / 2 * innerWidth}px,${(1 - v3.y) / 2 * innerHeight}px) translate(-50%,-100%)`; }
 function oppdaterBobler() {
   bobler.forEach(b => { if (!b.vis) { b.el.style.display = 'none'; return; } tilSkjerm(b.obj.position.x, b.hoyde, b.obj.position.z, b.el); });
-  ville.forEach(d => { if (avst(d, sp) > 22) { d.bar.style.display = 'none'; return; } tilSkjerm(d.x, d.g.userData.hoyde + 0.6, d.z, d.bar); d.bar.firstChild.style.width = Math.max(0, d.liv / d.maks * 100) + '%'; d.bar.firstChild.style.background = d.tilst === 'svak' || d.tilst === 'fanget' ? '#ffd23f' : '#ff5c5c'; });
+  ville.forEach(d => { if (avst(d, sp) > 22) { d.bar.style.display = 'none'; return; } tilSkjerm(d.x, d.g.userData.hoyde * 1.5 + 0.6, d.z, d.bar); d.bar.firstChild.style.width = Math.max(0, d.liv / d.maks * 100) + '%'; d.bar.firstChild.style.background = d.tilst === 'svak' || d.tilst === 'fanget' ? '#ffd23f' : '#ff5c5c'; });
 }
 
 /* ---------- Løkke ---------- */
@@ -680,5 +702,5 @@ EVNNullstill({
   plasser: el => { $('startBtn').after(el); }, vis: () => !startet
 });
 /* Testkrok for automatiske tester (bare med ?test) */
-if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag};
+if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag};
 })();
