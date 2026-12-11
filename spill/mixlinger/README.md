@@ -99,3 +99,9 @@ Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.
 - Premier: ekstra XP, og et egg hver fjerde dag. Dag 24: 🐅 Pepperkaketiger (🌟 supersjelden, nivå 10) for oppgaven «Fang 2 jule-Mixlinger».
 - Snilt: alle luker fram til dagens dato er åpne, så dager du gikk glipp av kan tas igjen. Ingen rekker som brytes, og ingenting går tapt. Fra 25. desember til 6. januar er alle 24 åpne. Testmodus kan velge dag med `?test&dag=N`.
 - Lagring: `tell` (tellere) og `kal` (`gjort`, `oppg`).
+
+## Versjon 0.13.0 – hatter (Even 11.12: «hatter til alle», med engle- og demonhatter som inspirasjon)
+- Sju hatter: 🎅 nisselue, 😇 engleglorie (med små hvite vinger), 😈 demonhorn (med mørke vinger), 👑 krone, 🤠 cowboyhatt, 🧢 caps og 🎩 flosshatt.
+- Lysende hatter ligger rundt i verden (3 om gangen, vist som 🎩 på kartet). Når du går bort til en, får du hatten for alltid (`hatter` i lagringen).
+- Velg hatt med 🎩-knappen ved hver Mixling i 🐾-menyen (`hatt` på hver Mixling). Jule-Mixlinger har nisselue til du velger noe annet.
+- Hattene er bare pynt og endrer ikke kraften.

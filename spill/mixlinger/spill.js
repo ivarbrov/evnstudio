@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.12.0';
+const VERSJON = window.PL_VERSJON || '0.13.0';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -101,6 +101,7 @@ if (!Array.isArray(s.egg)) s.egg = [];
 s.egg = s.egg.slice(0, MAKS_EGG).map(e => Math.max(0, +e || 0));
 s.neste = Math.max(s.neste | 0, ...s.mix.map(m => m.id + 1), 1);
 /* Steder på jordkloden (Even 11.12: jordklode-skilt i leiren der du trykker for å reise videre) */
+const HATTER_NAVN = ['nisse', 'glorie', 'demon', 'krone', 'cowboy', 'caps', 'floss'];
 const STEDER = {
   skog: {navn: 'Skogen', ikon: '🌲', apen: true, himmel: 0x6f9a86, bakke: ['#467a30', 85], gran: 0.65, palme: 0, lov: [0x1f4a1c, 0x6fae48], frø: 0,
     ville: ['gnistmus', 'glodrev', 'pyttand', 'regnsnegl', 'mosegris', 'sopphare', 'lynekorn', 'ispingvin', 'junglekong'], passTil: 'gruve'},
@@ -124,6 +125,9 @@ const DAG_I_DAG = (function () { const q = new URLSearchParams(location.search).
 const OPPG = [['meter', 150, '🚶 Gå 150 meter'], ['fang', 1, '🎯 Fang 1 Mixling'], ['egg', 1, '🥚 Finn 1 egg'], ['svak', 2, '💫 Gjør 2 ville Mixlinger svake'], ['trekk', 25, '💥 Bruk trekk 25 ganger'], ['klekk', 1, '🐣 Klekk 1 egg']];
 const oppgFor = dag => dag === 24 ? ['fang', 2, '🎄 Fang 2 jule-Mixlinger'] : OPPG[(dag - 1) % OPPG.length];
 if (!s.tell || typeof s.tell !== 'object') s.tell = {};
+if (!Array.isArray(s.hatter)) s.hatter = [];
+s.hatter = s.hatter.filter(h => HATTER_NAVN.includes(h));
+s.mix.forEach(m => { if (m.hatt && m.hatt !== 'ingen' && !s.hatter.includes(m.hatt)) delete m.hatt; });
 if (!s.kal || typeof s.kal !== 'object') s.kal = {gjort: [], oppg: null};
 if (!Array.isArray(s.kal.gjort)) s.kal.gjort = [];
 STEDER.gruve.apen = !!s.gruveApen;
@@ -490,7 +494,25 @@ const KULE = new THREE.SphereGeometry(1, 22, 16);
 function kule(rx, ry, rz, m) { const x = new THREE.Mesh(KULE, m); x.scale.set(rx, ry, rz); x.castShadow = true; return x; }
 function spiss(r, h, m) { const x = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10), m); x.castShadow = true; return x; }
 function lys(farge, f) { return new THREE.Color(farge).lerp(new THREE.Color(0xffffff), f).getHex(); }
-function lagDyr(o, el) {
+/* Hatter (Even 11.12: «hatter på dyrene», med engle- og demonhatter) */
+const HATTER = {nisse: {navn: 'Nisselue', ikon: '🎅'}, glorie: {navn: 'Engleglorie', ikon: '😇'}, demon: {navn: 'Demonhorn', ikon: '😈'}, krone: {navn: 'Krone', ikon: '👑'}, cowboy: {navn: 'Cowboyhatt', ikon: '🤠'}, caps: {navn: 'Caps', ikon: '🧢'}, floss: {navn: 'Flosshatt', ikon: '🎩'}};
+function lagHatt(H, hr) {
+  const g = new THREE.Group(); g.position.set(0, hr * 0.62, -hr * 0.05);
+  const add = (m, x, y, z) => { m.position.set(x || 0, y || 0, z || 0); m.castShadow = true; g.add(m); return m; };
+  const syl = (rt, rb, h, m, seg) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 20), m);
+  if (H === 'nisse') { const lm = toon(0xd92a2a), hv = toon(0xffffff); g.rotation.set(-0.35, 0, 0.15);
+    add(new THREE.Mesh(new THREE.ConeGeometry(hr * 0.62, hr * 1.3, 16), lm), 0, hr * 0.6); const kant = add(new THREE.Mesh(new THREE.TorusGeometry(hr * 0.6, hr * 0.12, 8, 20), hv)); kant.rotation.x = Math.PI / 2; add(kule(hr * 0.17, hr * 0.17, hr * 0.17, hv), 0, hr * 1.28); }
+  if (H === 'glorie') { const r = add(new THREE.Mesh(new THREE.TorusGeometry(hr * 0.55, hr * 0.08, 8, 28), new THREE.MeshBasicMaterial({color: 0xfff27a})), 0, hr * 0.75); r.rotation.x = Math.PI / 2; r.castShadow = false; }
+  if (H === 'demon') { const rm = toon(0xc81e1e); [-1, 1].forEach(sd => { const a = add(new THREE.Mesh(new THREE.ConeGeometry(hr * 0.16, hr * 0.7, 10), rm), sd * hr * 0.42, hr * 0.25); a.rotation.z = -sd * 0.5;
+    const b = add(new THREE.Mesh(new THREE.ConeGeometry(hr * 0.08, hr * 0.4, 8), rm), sd * hr * 0.75, hr * 0.62); b.rotation.z = sd * 0.3; }); }
+  if (H === 'krone') { const gm = toon(0xffc82a); add(syl(hr * 0.5, hr * 0.45, hr * 0.32, gm), 0, hr * 0.12);
+    for (let k = 0; k < 6; k++) { const v = k / 6 * Math.PI * 2; add(new THREE.Mesh(new THREE.ConeGeometry(hr * 0.1, hr * 0.3, 6), gm), Math.cos(v) * hr * 0.47, hr * 0.42, Math.sin(v) * hr * 0.47); add(kule(hr * 0.06, hr * 0.06, hr * 0.06, toon([0xd92a2a, 0x2a7ad9, 0x2aa84a][k % 3])), Math.cos(v) * hr * 0.5, hr * 0.14, Math.sin(v) * hr * 0.5); } }
+  if (H === 'cowboy') { const bm = toon(0x8a5a2a); const br = add(syl(hr * 1.05, hr * 1.05, hr * 0.06, bm, 28)); br.scale.z = 0.85; add(syl(hr * 0.42, hr * 0.5, hr * 0.55, bm), 0, hr * 0.28); add(syl(hr * 0.51, hr * 0.51, hr * 0.1, toon(0x3a2010)), 0, hr * 0.08); }
+  if (H === 'caps') { const cm = toon(0x2a6ad9); add(new THREE.Mesh(new THREE.SphereGeometry(hr * 0.6, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), cm)); const sk = add(syl(hr * 0.5, hr * 0.5, hr * 0.05, cm, 18), 0, 0, hr * 0.55); sk.scale.z = 0.7; add(kule(hr * 0.08, hr * 0.05, hr * 0.08, toon(0xffffff)), 0, hr * 0.6); }
+  if (H === 'floss') { const sm = toon(0x18161e); add(syl(hr * 0.8, hr * 0.8, hr * 0.06, sm, 24)); add(syl(hr * 0.45, hr * 0.42, hr * 0.85, sm), 0, hr * 0.43); add(syl(hr * 0.46, hr * 0.46, hr * 0.15, toon(0xd92a2a)), 0, hr * 0.12); }
+  return g;
+}
+function lagDyr(o, el, hatt) {
   const F = o.form || 'firbent';
   const g = new THREE.Group(), kropp = new THREE.Group(); g.add(kropp);
   const elF = EL[el].farge;
@@ -608,10 +630,11 @@ function lagDyr(o, el) {
   else if (F === 'ugle') for (let k = -1; k <= 1; k++) { const f = kule(0.09, 0.03, 0.3, m2); f.rotation.set(0.6, k * 0.35, 0); legg(f, k * 0.08, -o.h * 0.25, -0.12, hale); }
   /* skarpe og spesielle detaljer */
   if (o.kvister) [-1, 1].forEach(sd => { const k = spiss(0.07, 0.6, toon(0x5a3a20)); k.rotation.z = -sd * 0.5; legg(k, sd * hr * 0.35, hr * 1.0, -hr * 0.2, hode); legg(kule(0.18, 0.06, 0.14, m2), sd * hr * 0.62, hr * 1.25, -hr * 0.2, hode); });
-  if (o.lue) { const lm = toon(0xd92a2a), hv = toon(0xffffff), lue = new THREE.Group(); lue.position.set(0, hr * 0.62, -hr * 0.05); lue.rotation.set(-0.35, 0, 0.15); hode.add(lue);
-    const kj = new THREE.Mesh(new THREE.ConeGeometry(hr * 0.62, hr * 1.3, 16), lm); kj.position.y = hr * 0.6; kj.castShadow = true; lue.add(kj);
-    const kant = new THREE.Mesh(new THREE.TorusGeometry(hr * 0.6, hr * 0.12, 8, 20), hv); kant.rotation.x = Math.PI / 2; lue.add(kant);
-    const dusk = kule(hr * 0.17, hr * 0.17, hr * 0.17, hv); dusk.position.y = hr * 1.28; lue.add(dusk); }
+  /* hatt: valgt av spilleren, ellers nisselue på jule-Mixlinger */
+  const H = hatt ? (hatt === 'ingen' ? null : hatt) : (o.lue ? 'nisse' : null);
+  if (H) { const ht = lagHatt(H, hr); hode.add(ht);
+    if (H === 'glorie' || H === 'demon') [-1, 1].forEach(sd => { const vm = H === 'glorie' ? toon(0xffffff) : toon(0x3a1020), v = new THREE.Group(); v.position.set(sd * o.b * 0.25, by + o.h * 0.35, -o.l * 0.2); kropp.add(v);
+      for (let k = 0; k < 3; k++) { const f = H === 'glorie' ? kule(0.32 - k * 0.07, 0.06, 0.16, vm) : spiss(0.1, 0.55 - k * 0.1, vm); f.position.set(sd * (0.25 + k * 0.16), 0.12 + k * 0.1, -0.05 - k * 0.05); f.rotation.z = -sd * (H === 'glorie' ? 0.4 + k * 0.25 : 1.2 + k * 0.3); v.add(f); } }); }
   if (o.skjerf) { const sm = toon(o.skjerf), r = new THREE.Mesh(new THREE.TorusGeometry(o.b * 0.3, 0.09, 8, 20), sm); r.rotation.x = Math.PI / 2 + 0.5; legg(r, 0, o.ben + o.h * 0.8, o.l * 0.42);
     const e = kule(0.1, 0.28, 0.05, sm); e.rotation.z = 0.3; legg(e, o.b * 0.2, o.ben + o.h * 0.55, o.l * 0.55); }
   if (o.tigerstriper) { const gm = toon(o.farge2);
@@ -695,7 +718,7 @@ function byggLag() {
   følgere.forEach(f => { scene.remove(f.g); f.navn.el.remove(); bobler.splice(bobler.indexOf(f.navn), 1); });
   følgere = s.lag.map((id, i) => {
     const m = finnMix(id), a = ARTER[m.art];
-    const g = lagDyr(a.kropp, a.el); g.scale.setScalar(1.6); scene.add(g);
+    const g = lagDyr(a.kropp, a.el, m.hatt); g.scale.setScalar(1.6); scene.add(g);
     const f = {m, a, g, x: sp.x + 1.5 * (i - 1), z: sp.z + 2, rot: sp.rot, fart: 0, cd1: 0, cd2: 0, hopp: 0};
     f.navn = boble(kraftTekst(m), (a.kropp.ben + a.kropp.h + a.kropp.hode) * 1.6 + 1, g); f.navn.el.classList.add('liten');
     g.position.set(f.x, 0, f.z);
@@ -741,6 +764,16 @@ function nyttEgg() {
   const glod = new THREE.Mesh(new THREE.CircleGeometry(0.9, 16), new THREE.MeshBasicMaterial({color: 0xfff07a, transparent: true, opacity: 0.45}));
   glod.rotation.x = -Math.PI / 2; glod.position.set(e.x, 0.03, e.z); scene.add(glod); e.glod = glod;
   eggSteder.push(e);
+}
+
+/* ---------- Hatter i verden: lysende hatter du kan finne ---------- */
+const hattSteder = [];
+function nyHatt() {
+  const mangler = HATTER_NAVN.filter(h => !s.hatter.includes(h) && !hattSteder.some(x => x.h === h)); if (!mangler.length) return;
+  const h = mangler[Math.floor(tilf() * mangler.length)], p = ledigPlass();
+  const g = new THREE.Group(); g.position.set(p.x, 0.6, p.z); scene.add(g); const ht = lagHatt(h, 0.7); ht.position.set(0, 0, 0); g.add(ht);
+  const glod = new THREE.Mesh(new THREE.CircleGeometry(1, 18), new THREE.MeshBasicMaterial({color: 0xd28aff, transparent: true, opacity: 0.5})); glod.rotation.x = -Math.PI / 2; glod.position.set(p.x, 0.03, p.z); scene.add(glod);
+  hattSteder.push({h, x: p.x, z: p.z, g, glod});
 }
 
 /* ---------- Partikler og prosjektiler ---------- */
@@ -956,12 +989,30 @@ function tegnLag() {
   const l = $('lagListe'); l.innerHTML = '';
   [...s.mix].sort((x, y) => kraft(y) - kraft(x)).forEach(m => {
     const med = s.lag.includes(m.id);
-    l.appendChild(lagKort(m, () => {
+    const rad = document.createElement('div'); rad.className = 'lagrad';
+    rad.appendChild(lagKort(m, () => {
       if (med) { if (s.lag.length === 1) { melding('Du må ha minst én Mixling med deg!', 1800); return; } s.lag = s.lag.filter(x => x !== m.id); }
       else { if (s.lag.length >= MAKS_LAG) { melding('Du kan bare ha 3 med deg. Ta ut en først.', 2000); return; } s.lag.push(m.id); }
       lagre(); byggLag(); tegnLag();
     }, med));
+    const hk = document.createElement('button'); hk.type = 'button'; hk.className = 'hattk';
+    const nå = m.hatt ? (m.hatt === 'ingen' ? null : m.hatt) : (ARTER[m.art].kropp.lue ? 'nisse' : null);
+    hk.textContent = nå ? HATTER[nå].ikon : '🎩'; hk.setAttribute('aria-label', `Velg hatt til ${ARTER[m.art].navn}` + (nå ? ` (nå: ${HATTER[nå].navn})` : ''));
+    hk.addEventListener('click', () => tegnHattvalg(m)); rad.appendChild(hk);
+    l.appendChild(rad);
   });
+}
+function tegnHattvalg(m) {
+  const l = $('lagListe'); l.innerHTML = '';
+  const t = document.createElement('p'); t.className = 'styring'; t.style.margin = '4px 0';
+  t.textContent = s.hatter.length ? `Velg hatt til ${ARTER[m.art].navn}:` : `Du har ingen hatter ennå. Se etter lysende hatter ute i verden! 🎩✨`; l.appendChild(t);
+  const valg = [['ingen', '❌', 'Ingen hatt'], ...s.hatter.map(h => [h, HATTER[h].ikon, HATTER[h].navn])];
+  valg.forEach(([k, ik, navn]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mix' + (m.hatt === k ? ' med' : '');
+    b.innerHTML = `<span class="ik">${ik}</span><span><b>${navn}</b></span>`;
+    b.addEventListener('click', () => { m.hatt = k; lagre(); byggLag(); tegnLag(); melding(k === 'ingen' ? `${ARTER[m.art].navn} tok av hatten.` : `${ik} ${ARTER[m.art].navn} har fått ${navn.toLowerCase()}!`, 1800); const f = $('lagListe').querySelector('button'); if (f) f.focus(); });
+    l.appendChild(b); });
+  const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'mix'; tb.innerHTML = '<span class="ik">⬅️</span><span><b>Tilbake</b></span>'; tb.addEventListener('click', () => tegnLag()); l.appendChild(tb);
+  const f = l.querySelector('button'); if (f) f.focus();
 }
 function apneLag() { if (!startet || !s.mix.length) return; dialog = true; tegnLag(); $('lag').classList.add('vis'); if (window.EVNPauseInert) EVNPauseInert($('lag')); $('lagBeste').focus(); }
 function lukkLag() { dialog = false; $('lag').classList.remove('vis'); if (window.EVNPauseInert) EVNPauseInert(null); sist = performance.now(); }
@@ -1102,6 +1153,11 @@ function oppdater(dt) {
     } else e.meldt = false;
   }
 
+  /* hatter: plukk opp når du går bort til dem */
+  for (let i = hattSteder.length - 1; i >= 0; i--) { const H = hattSteder[i]; H.g.rotation.y += dt * 1.5; H.g.position.y = 0.6 + Math.sin(performance.now() / 350 + i) * 0.1;
+    if (Math.hypot(sp.x - H.x, sp.z - H.z) < 1.8) { scene.remove(H.g, H.glod); hattSteder.splice(i, 1); if (!s.hatter.includes(H.h)) s.hatter.push(H.h); lagre();
+      gnister(H.x, 1, H.z, 0xd28aff, 24); melding(`${HATTER[H.h].ikon} Du fant en ${HATTER[H.h].navn.toLowerCase()}! Gi den til en Mixling i 🐾-menyen (trykk 🎩).`, 4200); setTimeout(nyHatt, 60000); } }
+
   /* laget følger etter deg */
   følgere.forEach((f, i) => {
     f.cd1 = Math.max(0, f.cd1 - dt); f.cd2 = Math.max(0, f.cd2 - dt);
@@ -1228,6 +1284,7 @@ function nyBoss() {
 }
 if (BOSS) nyBoss();
 for (let i = 0; i < 9; i++) nyttEgg();
+for (let i = 0; i < 3; i++) nyHatt();
 requestAnimationFrame(løkke);
 spiller.position.set(sp.x, 0, sp.z);
 
@@ -1271,6 +1328,7 @@ window.__evnP = EVNPause({
       ikon('🏕️', 0, 0); ikon('🌍', KLODE.x, KLODE.z, 18); if (BOSS) ikon('🌋', BOSS.x, BOSS.z, 26); ikon('⛰️', 0, -VERDEN - 6);
       eggSteder.forEach(e => ikon('🥚', e.x, e.z, 16));
       ville.forEach(d => ikon(d.a.ikon, d.x, d.z, 14));
+      hattSteder.forEach(H => ikon('🎩', H.x, H.z, 16));
       c.fillStyle = '#ffd23f'; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); c.arc(px(sp.x), pz(sp.z), 8 * f, 0, 7); c.fill(); c.stroke();
     }
   }
@@ -1281,5 +1339,5 @@ EVNNullstill({
   plasser: el => { $('startBtn').after(el); }, vis: () => !startet
 });
 /* Testkrok for automatiske tester (bare med ?test) */
-if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag, lagDyr, ARTER, scene, kamera, PASS, VERDEN, BOSS, HUS, apneKal, lukkKal, DAG_I_DAG, tell, apneReise, lukkReise, reisTil, STED, KLODE};
+if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag, lagDyr, ARTER, scene, kamera, PASS, VERDEN, BOSS, HUS, apneKal, lukkKal, DAG_I_DAG, tell, hattSteder, HATTER, lagHatt, tegnHattvalg, apneReise, lukkReise, reisTil, STED, KLODE};
 })();

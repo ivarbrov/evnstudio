@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- EVN-SIKKERHET slutt -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mixlinger 0.12.0 – EVN Studio</title>
+<title>Mixlinger 0.13.0 – EVN Studio</title>
 <link rel="stylesheet" href="../../fonter/fonter.css">
 <link rel="icon" href="../../favicon.png">
 <style>
@@ -68,6 +68,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
 .mix b{font-size:18px}.mix .ik{font-size:30px;flex:none}.mix small{display:block;font-weight:700;color:#5a6a4a}
 .mix.med{border-color:#f0a91c;background:#fff6d8}
 .mix:disabled{cursor:default;opacity:.75}
+.lagrad{display:flex;gap:6px;align-items:stretch}.lagrad .mix{flex:1;min-width:0}.hattk{flex:none;width:58px;border:3px solid #d8d0b8;border-radius:16px;background:#fff;font-size:26px;cursor:pointer}.hattk:focus-visible{outline:3px solid #2f6b34;outline-offset:2px}
 .kalruter{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}.kalrute{min-height:44px;border:3px solid #d8b080;border-radius:12px;background:#fff6e8;font:800 17px 'Nunito',system-ui,sans-serif;color:#6a3a10;cursor:pointer}.kalrute:disabled{cursor:default;opacity:.6}.kalrute.gjort{background:#e0f5d8;border-color:#7ac060;opacity:1}.kalrute.kalvalg{border-color:#d92a2a;background:#fff}.kalrute:focus-visible{outline:3px solid #2f6b34;outline-offset:2px}.mix.med:disabled{opacity:1}
 .mix:focus-visible{outline:3px solid #2f6b34;outline-offset:2px}
 </style>
@@ -108,7 +109,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
     </div>
     <button class="stor evn-start" id="startBtn" type="button">▶ Start</button>
     <a class="evn-tilbake" id="evnTilbake" href="../../" hidden>← Tilbake til EVN Studio</a>
-    <div class="evn-ver" id="versjon">Versjon 0.12.0 · prototype</div>
+    <div class="evn-ver" id="versjon">Versjon 0.13.0 · prototype</div>
   </div>
 </div>
 
@@ -156,7 +157,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
   </div>
 </div>
 <script>
-window.PL_VERSJON = '0.12.0';
+window.PL_VERSJON = '0.13.0';
 window.addEventListener('error', function (e) { if (e && e.filename && e.filename.indexOf('statistikk') !== -1) return; var f = document.getElementById('feil'); if (f) f.classList.add('vis'); });
 window.PL_INGEN_WEBGL = (function () { try { var c = document.createElement('canvas'); return !(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return true; } })();
 if (window.PL_INGEN_WEBGL) { var b = document.getElementById('startBtn'), p = document.createElement('p'); b.hidden = true; p.style.cssText = 'font-size:18px;font-weight:800;color:#b23a1f;margin:8px 0';
