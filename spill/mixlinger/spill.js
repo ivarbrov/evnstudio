@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.5.0';
+const VERSJON = window.PL_VERSJON || '0.6.0';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -12,13 +12,18 @@ const TOUCH = matchMedia('(pointer: coarse)').matches;
 const MAKS_LIV = 5, VERDEN = 90, LEIR = 11, MAKS_LAG = 3, MAKS_EGG = 3, EGG_METER = 120;
 
 /* ---------- Mixling-artene ---------- */
-/* element: ild slår plante, plante slår vann, vann slår ild */
+/* element: ild slår plante og is, plante slår vann, vann slår ild, lyn slår vann, is slår plante, mørke slår lyn (0.6: lyn, is og mørke) */
 const EL = {
-  ild: {ikon: '🔥', farge: 0xff7a1a, navn: 'ild'},
-  vann: {ikon: '💧', farge: 0x3fa9ff, navn: 'vann'},
-  plante: {ikon: '🌿', farge: 0x5fd35f, navn: 'plante'}
+  ild: {ikon: '🔥', farge: 0xff7a1a, navn: 'ild', knapp: 'linear-gradient(#ff9a3d,#e0451c)'},
+  vann: {ikon: '💧', farge: 0x3fa9ff, navn: 'vann', knapp: 'linear-gradient(#5cc8ff,#1f6fd1)'},
+  plante: {ikon: '🌿', farge: 0x5fd35f, navn: 'plante', knapp: 'linear-gradient(#8be36f,#2f9a2f)'},
+  lyn: {ikon: '⚡', farge: 0xffe14d, navn: 'lyn', knapp: 'linear-gradient(#fff07a,#e0b01c)'},
+  is: {ikon: '❄️', farge: 0x9fe8ff, navn: 'is', knapp: 'linear-gradient(#d8f6ff,#5cb8e0)'},
+  morke: {ikon: '🌑', farge: 0x9a6cff, navn: 'mørke', knapp: 'linear-gradient(#8a6cff,#3a2380)'}
 };
-const STERK = {ild: 'plante', plante: 'vann', vann: 'ild'};
+const STERK = {ild: ['plante', 'is'], plante: ['vann'], vann: ['ild'], lyn: ['vann'], is: ['plante'], morke: ['lyn']};
+/* sjeldenhet: vanlig, sjelden, supersjelden, legendarisk (vekt i egg og kraftbonus) */
+const SJELDEN = {sjelden: {navn: '⭐ Sjelden', vekt: 6, bonus: 6}, super: {navn: '🌟 Supersjelden', vekt: 3, bonus: 10}, legende: {navn: '👑 Legendarisk', vekt: 2, bonus: 15}};
 const ARTER = {
   froggnist: {navn: 'Froggnist', ikon: '🐸', el: 'ild', start: true, t: ['Ildhopp', 'Flammetunge'],
     kropp: {form: 'frosk', farge: 0xff5a1f, farge2: 0xffd23f, b: 0.95, h: 0.5, l: 0.85, ben: 0.12, hode: 0.85, pigger: 4, horn: 1, flammer: 1}},
@@ -39,15 +44,27 @@ const ARTER = {
   sopphare: {navn: 'Sopphare', ikon: '🐰', el: 'plante', t: ['Sopphopp', 'Sporesky'],
     kropp: {form: 'hare', farge: 0xf0e6d0, farge2: 0xd9362a, b: 0.5, h: 0.55, l: 0.75, ben: 0.25, hode: 0.6, sopp: true}},
   /* bare fra egg */
-  krystallkatt: {navn: 'Krystallkatt', ikon: '🐱', el: 'vann', egg: true, t: ['Krystallklo', 'Isregn'],
+  krystallkatt: {sj: 'sjelden', navn: 'Krystallkatt', ikon: '🐱', el: 'vann', egg: true, t: ['Krystallklo', 'Isregn'],
     kropp: {form: 'katt', farge: 0xbfe8ff, farge2: 0x7a5cff, b: 0.55, h: 0.5, l: 1.0, ben: 0.4, hode: 0.6, pigger: 4, vinger: 1}},
-  solugle: {navn: 'Solugle', ikon: '🦉', el: 'ild', egg: true, t: ['Solvinge', 'Stjerneskudd'],
+  solugle: {sj: 'sjelden', navn: 'Solugle', ikon: '🦉', el: 'ild', egg: true, t: ['Solvinge', 'Stjerneskudd'],
     kropp: {form: 'ugle', farge: 0xffc83f, farge2: 0xff7a1a, b: 0.75, h: 0.9, l: 0.7, ben: 0.2, hode: 0.75, vinger: 1, flammer: 1}},
-  blomsterhjort: {navn: 'Blomsterhjort', ikon: '🦌', el: 'plante', egg: true, t: ['Gevirstøt', 'Blomsterregn'],
-    kropp: {form: 'hjort', farge: 0xc98a55, farge2: 0xffb3d9, b: 0.6, h: 0.6, l: 1.3, ben: 0.9, hals: 0.45, hode: 0.5, horn: 2}}
+  blomsterhjort: {sj: 'sjelden', navn: 'Blomsterhjort', ikon: '🦌', el: 'plante', egg: true, t: ['Gevirstøt', 'Blomsterregn'],
+    kropp: {form: 'hjort', farge: 0xc98a55, farge2: 0xffb3d9, b: 0.6, h: 0.6, l: 1.3, ben: 0.9, hals: 0.45, hode: 0.5, horn: 2}},
+  /* 0.6 (Even 11.12): nye og sjeldne */
+  tordenulv: {navn: 'Tordenulv', ikon: '🐺', el: 'lyn', egg: true, sj: 'super', t: ['Lynbitt', 'Tordenbrøl'],
+    kropp: {form: 'ulv', farge: 0x2a2a35, farge2: 0xffe14d, b: 0.6, h: 0.6, l: 1.2, ben: 0.5, hode: 0.62, pigger: 5, flammer: 1}},
+  skyggeflaggermus: {navn: 'Skyggeflaggermus', ikon: '🦇', el: 'morke', egg: true, sj: 'super', t: ['Skyggebitt', 'Usynlig angrep'],
+    kropp: {form: 'flaggermus', farge: 0x3a2a55, farge2: 0x8a5cff, b: 0.55, h: 0.5, l: 0.55, ben: 0.1, hode: 0.6, vinger: 1}},
+  krystalldrage: {navn: 'Krystalldrage', ikon: '🐉', el: 'is', egg: true, sj: 'legende', t: ['Krystallklo', 'Frostpust'],
+    kropp: {form: 'drage', farge: 0x8fd8f0, farge2: 0x5a7cff, b: 0.75, h: 0.65, l: 1.4, ben: 0.45, hode: 0.62, horn: 1, pigger: 6, vinger: 1}},
+  lynekorn: {navn: 'Lynekorn', ikon: '🐿️', el: 'lyn', t: ['Lynhopp', 'Gnistnøtt'],
+    kropp: {form: 'mus', buskhale: true, farge: 0xd9822f, farge2: 0xffe14d, b: 0.45, h: 0.45, l: 0.7, ben: 0.18, hode: 0.55, pigger: 3}},
+  ispingvin: {navn: 'Ispingvin', ikon: '🐧', el: 'is', t: ['Isskli', 'Snøball'],
+    kropp: {form: 'pingvin', farge: 0x23283a, farge2: 0x7fd4f0, b: 0.65, h: 0.85, l: 0.6, ben: 0.15, hode: 0.6, vinger: 1, pigger: 3}}
 };
-const VILLE = ['gnistmus', 'glodrev', 'pyttand', 'regnsnegl', 'mosegris', 'sopphare'];
-const EGGARTER = ['krystallkatt', 'solugle', 'blomsterhjort', 'gnistmus', 'glodrev', 'pyttand', 'regnsnegl', 'mosegris', 'sopphare'];
+const VILLE = ['gnistmus', 'glodrev', 'pyttand', 'regnsnegl', 'mosegris', 'sopphare', 'lynekorn', 'ispingvin'];
+/* eggtrekning med vekter: vanlige 8, sjeldne 6, supersjeldne 3, legendariske 2 (ca. 2 %) */
+const EGGVEKT = Object.keys(ARTER).filter(k => !ARTER[k].start).map(k => [k, ARTER[k].sj ? SJELDEN[ARTER[k].sj].vekt : 8]);
 
 /* ---------- Lagring ---------- */
 let s = {v: 1, mix: [], lag: [], egg: [], neste: 1};
@@ -63,7 +80,7 @@ s.egg = s.egg.slice(0, MAKS_EGG).map(e => Math.max(0, +e || 0));
 s.neste = Math.max(s.neste | 0, ...s.mix.map(m => m.id + 1), 1);
 function lagre() { try { localStorage.setItem(NOKKEL, JSON.stringify(s)); } catch (e) {} }
 const finnMix = id => s.mix.find(m => m.id === id);
-const kraft = m => m.niva * 10 + (ARTER[m.art].egg ? 6 : 0) + (ARTER[m.art].start ? 3 : 0);
+const kraft = m => m.niva * 10 + (ARTER[m.art].sj ? SJELDEN[ARTER[m.art].sj].bonus : 0) + (ARTER[m.art].start ? 3 : 0);
 const kraftTekst = m => `${ARTER[m.art].ikon} ⚡${kraft(m)}`;
 
 /* ---------- Tilfeldig, men lik hver gang for verden ---------- */
@@ -282,7 +299,7 @@ function lagDyr(o, el) {
   const by = o.ben + o.h / 2;
   const hr = o.hode * 0.62, hode = new THREE.Group(); kropp.add(hode);
   /* kropp og plassering av hodet etter dyreform */
-  if (F === 'ugle') { legg(kule(o.b * 0.55, o.h * 0.6, o.l * 0.55, m), 0, by, 0); legg(kule(o.b * 0.4, o.h * 0.42, o.l * 0.3, mage), 0, by - o.h * 0.05, o.l * 0.28); hode.position.set(0, o.ben + o.h + hr * 0.55, 0.05); }
+  if (F === 'ugle' || F === 'pingvin') { legg(kule(o.b * 0.55, o.h * 0.6, o.l * 0.55, m), 0, by, 0); legg(kule(o.b * 0.4, o.h * 0.42, o.l * 0.3, F === 'pingvin' ? hvitT : mage), 0, by - o.h * 0.05, o.l * 0.28); hode.position.set(0, o.ben + o.h + hr * 0.55, 0.05); }
   else if (F === 'and') { legg(kule(o.b * 0.55, o.h * 0.5, o.l * 0.6, m), 0, by, 0); legg(kule(o.b * 0.42, o.h * 0.35, o.l * 0.4, mage), 0, by - o.h * 0.12, o.l * 0.15); legg(kule(hr * 0.45, hr * 0.9, hr * 0.45, m), 0, by + o.h * 0.45, o.l * 0.4); hode.position.set(0, by + o.h * 0.55 + hr * 0.9, o.l * 0.45); }
   else if (F === 'snegl') { legg(kule(o.b * 0.45, o.h * 0.4, o.l * 0.62, m), 0, o.h * 0.35, 0);
     const hus = legg(kule(o.b * 0.62, o.b * 0.66, o.b * 0.6, m2), 0, o.h * 0.6 + o.b * 0.5, -o.l * 0.12);
@@ -295,9 +312,9 @@ function lagDyr(o, el) {
   /* hodet */
   if (F !== 'blekk') { const ho = F === 'frosk' ? kule(hr * 1.35, hr * 0.75, hr * 0.95, m) : kule(hr, hr * 0.92, hr * 0.9, m); hode.add(ho); }
   /* snute, nebb og nese */
-  let front = hr * 0.72, munnZ = hr * 0.85, munnY = -hr * 0.4, tenner = ['bjorn', 'rev', 'katt', 'mus', 'frosk'].includes(F);
+  let front = hr * 0.72, munnZ = hr * 0.85, munnY = -hr * 0.4, tenner = ['bjorn', 'rev', 'katt', 'mus', 'frosk', 'ulv', 'drage', 'flaggermus'].includes(F);
   if (F === 'blekk') { front = hr * 0.55; munnZ = o.l * 0.32; }
-  if (['rev', 'katt', 'mus', 'hjort'].includes(F)) { const L = {rev: 0.75, katt: 0.4, mus: 0.6, hjort: 0.65}[F];
+  if (['rev', 'katt', 'mus', 'hjort', 'ulv', 'drage'].includes(F)) { const L = {rev: 0.75, katt: 0.4, mus: 0.6, hjort: 0.65, ulv: 0.7, drage: 0.75}[F];
     const sn = kule(hr * 0.42, hr * 0.34, hr * L, F === 'rev' ? toon(0xfff1e0) : m); sn.rotation.x = 0.15; legg(sn, 0, -hr * 0.25, hr * 0.6, hode);
     legg(kule(hr * 0.12, hr * 0.1, hr * 0.1, svart), 0, -hr * 0.18, hr * (0.6 + L * 0.95), hode); munnZ = hr * (0.5 + L * 0.8); munnY = -hr * 0.45; }
   if (F === 'bjorn') { legg(kule(hr * 0.45, hr * 0.35, hr * 0.35, mage), 0, -hr * 0.3, hr * 0.72, hode); legg(kule(hr * 0.17, hr * 0.12, hr * 0.1, svart), 0, -hr * 0.15, hr * 1.04, hode); munnZ = hr * 0.98; munnY = -hr * 0.52; }
@@ -306,6 +323,8 @@ function lagDyr(o, el) {
   if (F === 'and') { const n1 = kule(hr * 0.42, hr * 0.12, hr * 0.62, oransj); legg(n1, 0, -hr * 0.12, hr * 0.95, hode); const n2 = kule(hr * 0.38, hr * 0.08, hr * 0.52, oransj); legg(n2, 0, -hr * 0.27, hr * 0.9, hode); munnZ = -9; }
   if (F === 'ugle') { [-1, 1].forEach(sd => { const sk = kule(hr * 0.42, hr * 0.42, hr * 0.12, toon(lys(o.farge, 0.45))); legg(sk, sd * hr * 0.38, hr * 0.1, hr * 0.78, hode); });
     const ne = spiss(hr * 0.12, hr * 0.35, oransj); ne.rotation.x = Math.PI * 0.85; legg(ne, 0, -hr * 0.2, hr * 0.95, hode); front = hr * 0.84; munnZ = -9; }
+  if (F === 'pingvin') { const ne = spiss(hr * 0.13, hr * 0.45, oransj); ne.rotation.x = Math.PI / 2; legg(ne, 0, -hr * 0.15, hr * 1.05, hode); munnZ = -9; }
+  if (F === 'drage') [-1, 1].forEach(sd => legg(kule(hr * 0.05, hr * 0.05, hr * 0.05, svart), sd * hr * 0.12, -hr * 0.12, hr * 1.25, hode));
   if (F === 'hare') { legg(kule(hr * 0.1, hr * 0.08, hr * 0.08, rosa), 0, -hr * 0.12, hr * 0.92, hode); [-1, 1].forEach(sd => legg(kule(hr * 0.08, hr * 0.14, hr * 0.04, hvitT), sd * hr * 0.08, -hr * 0.5, hr * 0.85, hode)); munnY = -hr * 0.35; }
   if (F === 'frosk') { front = hr * 0.5; munnZ = hr * 0.92; munnY = -hr * 0.2; }
   /* øyne: store, med glans og sinte bryn (sneglen har øyne på stilker, frosken oppå hodet) */
@@ -330,8 +349,9 @@ function lagDyr(o, el) {
     legg(kule(hr * 0.2, hr * 0.95, hr * 0.11, m), 0, hr * 0.85, 0, ø); legg(kule(hr * 0.11, hr * 0.75, hr * 0.05, rosa), 0, hr * 0.85, hr * 0.08, ø); });
   if (F === 'mus') [-1, 1].forEach(sd => { legg(kule(hr * 0.48, hr * 0.48, hr * 0.08, m), sd * hr * 0.72, hr * 0.7, -hr * 0.1, hode); legg(kule(hr * 0.32, hr * 0.32, hr * 0.05, rosa), sd * hr * 0.72, hr * 0.7, -hr * 0.03, hode); });
   if (F === 'bjorn') [-1, 1].forEach(sd => { legg(kule(hr * 0.27, hr * 0.27, hr * 0.12, m), sd * hr * 0.68, hr * 0.72, -hr * 0.05, hode); legg(kule(hr * 0.15, hr * 0.15, hr * 0.05, m2), sd * hr * 0.68, hr * 0.72, hr * 0.06, hode); });
-  if (F === 'rev' || F === 'katt') [-1, 1].forEach(sd => { const H = F === 'rev' ? hr * 0.95 : hr * 0.6, ø = spiss(hr * (F === 'rev' ? 0.32 : 0.26), H, m); ø.rotation.z = -sd * 0.25; legg(ø, sd * hr * 0.5, hr * 0.7 + H * 0.4, -hr * 0.05, hode);
-    const tupp = spiss(hr * 0.12, H * 0.35, F === 'rev' ? m2 : toon(lys(o.farge2, 0.2))); tupp.rotation.z = -sd * 0.25; legg(tupp, sd * hr * (0.5 + 0.25 * 0.6), hr * 0.7 + H * 0.82, -hr * 0.05, hode); });
+  if (F === 'flaggermus') [-1, 1].forEach(sd => { const ø = spiss(hr * 0.38, hr * 1.2, m); ø.rotation.z = -sd * 0.35; legg(ø, sd * hr * 0.55, hr * 1.1, -hr * 0.05, hode); const in_ = spiss(hr * 0.22, hr * 0.8, m2); in_.rotation.z = -sd * 0.35; legg(in_, sd * hr * 0.58, hr * 1.05, hr * 0.06, hode); });
+  if (F === 'rev' || F === 'katt' || F === 'ulv') [-1, 1].forEach(sd => { const H = F === 'rev' ? hr * 0.95 : F === 'ulv' ? hr * 0.75 : hr * 0.6, ø = spiss(hr * (F === 'katt' ? 0.26 : 0.32), H, m); ø.rotation.z = -sd * 0.25; legg(ø, sd * hr * 0.5, hr * 0.7 + H * 0.4, -hr * 0.05, hode);
+    const tupp = spiss(hr * 0.12, H * 0.35, F === 'katt' ? toon(lys(o.farge2, 0.2)) : m2); tupp.rotation.z = -sd * 0.25; legg(tupp, sd * hr * (0.5 + 0.25 * 0.6), hr * 0.7 + H * 0.82, -hr * 0.05, hode); });
   if (F === 'gris') [-1, 1].forEach(sd => { const ø = spiss(hr * 0.28, hr * 0.5, m); ø.rotation.set(1.1, 0, -sd * 0.5); legg(ø, sd * hr * 0.55, hr * 0.7, hr * 0.15, hode); });
   if (F === 'hjort') [-1, 1].forEach(sd => { const ø = kule(hr * 0.4, hr * 0.15, hr * 0.12, m); ø.rotation.z = sd * 0.4; legg(ø, sd * hr * 0.95, hr * 0.45, -hr * 0.1, hode); });
   if (F === 'ugle') [-1, 1].forEach(sd => { const ø = spiss(hr * 0.15, hr * 0.5, m2); ø.rotation.z = -sd * 0.45; legg(ø, sd * hr * 0.6, hr * 0.85, 0, hode); });
@@ -342,9 +362,9 @@ function lagDyr(o, el) {
       const a = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, o.ben + 0.2, 8), m2), b = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.02, 0.35, 8), m2);
       a.position.y = -(o.ben + 0.2) / 2; b.position.set(0, -(o.ben + 0.2) - 0.1, 0.1); b.rotation.x = -1.1; p.add(a, b); a.castShadow = b.castShadow = true;
       p.rotation.y = -v + Math.PI / 2; p.rotateX(0.55); kropp.add(p); ben.push(p); }
-  } else if (F === 'and' || F === 'ugle') {
+  } else if (F === 'and' || F === 'ugle' || F === 'pingvin') {
     [-1, 1].forEach(sd => { const p = new THREE.Group(); p.position.set(sd * o.b * 0.25, o.ben + 0.02, 0); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, o.ben + 0.05, 8), oransj); l.position.y = -o.ben / 2; p.add(l);
-      if (F === 'and') { const fot = kule(0.2, 0.03, 0.24, oransj); fot.position.set(0, -o.ben, 0.12); p.add(fot); } else [-1, 0, 1].forEach(k => { const klo = spiss(0.04, 0.2, svart); klo.position.set(k * 0.08, -o.ben, 0.12); klo.rotation.x = Math.PI / 2; p.add(klo); });
+      if (F !== 'ugle') { const fot = kule(0.2, 0.03, 0.24, oransj); fot.position.set(0, -o.ben, 0.12); p.add(fot); } else [-1, 0, 1].forEach(k => { const klo = spiss(0.04, 0.2, svart); klo.position.set(k * 0.08, -o.ben, 0.12); klo.rotation.x = Math.PI / 2; p.add(klo); });
       kropp.add(p); ben.push(p); });
   } else if (F === 'frosk') {
     [-1, 1].forEach(sd => { const p = new THREE.Group(); p.position.set(sd * o.b * 0.42, by - o.h * 0.1, o.l * 0.25); const l = kule(0.1, 0.2, 0.1, m); l.position.y = -0.12; p.add(l); const fot = kule(0.16, 0.04, 0.16, m2); fot.position.set(sd * 0.05, -o.ben - o.h * 0.35, 0.08); p.add(fot); kropp.add(p); ben.push(p); });
@@ -362,8 +382,10 @@ function lagDyr(o, el) {
   const hale = new THREE.Group(); hale.position.set(0, by + o.h * 0.1, -o.l * 0.45); kropp.add(hale);
   if (F === 'hare') legg(kule(0.2, 0.2, 0.18, hvitT), 0, 0.05, -0.08, hale);
   else if (F === 'gris') { const k = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.035, 8, 16, Math.PI * 1.6), rosa); legg(k, 0, 0.05, -0.1, hale); }
+  else if (F === 'mus' && o.buskhale) { const b = kule(0.22, 0.5, 0.22, m2); b.rotation.x = -0.3; legg(b, 0, 0.45, -0.25, hale); legg(kule(0.2, 0.22, 0.2, m2), 0, 0.95, -0.1, hale); }
   else if (F === 'mus' || F === 'katt') { const L = F === 'mus' ? 1.1 : 0.9; const a = new THREE.Mesh(new THREE.CylinderGeometry(0.03, F === 'katt' ? 0.07 : 0.05, L, 8), F === 'mus' ? rosa : m); a.rotation.x = F === 'katt' ? 0.6 : -1.2; legg(a, 0, L * (F === 'katt' ? 0.4 : 0.1), -L * 0.4, hale); }
-  else if (F === 'rev') { const b = kule(0.24, 0.24, 0.6, m); b.rotation.x = 0.5; legg(b, 0, 0.2, -0.45, hale); const t = kule(0.16, 0.16, 0.2, hvitT); legg(t, 0, 0.45, -0.95, hale); }
+  else if (F === 'rev' || F === 'ulv') { const b = kule(0.24, 0.24, 0.6, m); b.rotation.x = 0.5; legg(b, 0, 0.2, -0.45, hale); const t = kule(0.16, 0.16, 0.2, F === 'rev' ? hvitT : m2); legg(t, 0, 0.45, -0.95, hale); }
+  else if (F === 'drage') { const a = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.2, 1.4, 10), m); a.rotation.x = -1.25; a.castShadow = true; legg(a, 0, -0.1, -0.65, hale); const sp_ = spiss(0.16, 0.35, skarp); sp_.rotation.x = -1.6; legg(sp_, 0, -0.32, -1.38, hale); }
   else if (F === 'bjorn' || F === 'hjort') legg(kule(0.12, 0.12, 0.1, F === 'hjort' ? hvitT : m), 0, 0, -0.02, hale);
   else if (F === 'and') { const t = spiss(0.12, 0.3, m); t.rotation.x = -2.3; legg(t, 0, 0.05, -0.1, hale); }
   else if (F === 'ugle') for (let k = -1; k <= 1; k++) { const f = kule(0.09, 0.03, 0.3, m2); f.rotation.set(0.6, k * 0.35, 0); legg(f, k * 0.08, -o.h * 0.25, -0.12, hale); }
@@ -382,7 +404,7 @@ function lagDyr(o, el) {
     [c, b].forEach(p => legg(kule(0.08, 0.08, 0.08, m2), p.x, p.y + 0.05, p.z, hode)); });
   if (o.tenner) [-1, 1].forEach(sd => { const t = spiss(0.06, 0.32, ben_); t.rotation.x = -0.4; t.rotation.z = sd * 0.3; legg(t, sd * hr * 0.3, -hr * 0.3, hr * 0.95, hode); });
   const vinger = [];
-  if (o.vinger) [-1, 1].forEach(sd => { const fugl = F === 'and' || F === 'ugle'; const pv = new THREE.Group(); pv.position.set(sd * o.b * (fugl ? 0.5 : 0.45), by + o.h * (fugl ? 0.1 : 0.25), -o.l * 0.05);
+  if (o.vinger) [-1, 1].forEach(sd => { const fugl = F === 'and' || F === 'ugle' || F === 'pingvin'; const pv = new THREE.Group(); pv.position.set(sd * o.b * (fugl ? 0.5 : 0.45), by + o.h * (fugl ? 0.1 : 0.25), -o.l * 0.05);
     if (fugl) { const v = kule(0.07, o.h * 0.45, o.l * 0.45, m2); v.rotation.x = 0.5; v.position.set(sd * 0.05, 0, -0.05); pv.add(v); for (let k = 0; k < 3; k++) { const f = kule(0.04, 0.05, 0.22, m2); f.position.set(sd * 0.06, -o.h * 0.25 - k * 0.05, -o.l * 0.38 - k * 0.04); pv.add(f); } }
     else { const v = kule(o.b * 0.75, 0.05, o.l * 0.42, toon(lys(o.farge2 || o.farge, 0.2))); v.position.set(sd * o.b * 0.7, 0.05, -o.l * 0.12); v.rotation.y = sd * 0.35; pv.add(v);
       for (let k = 0; k < 3; k++) { const f = spiss(0.06, 0.35, skarp); f.position.set(sd * o.b * (0.9 + k * 0.25), 0.05, -o.l * (0.35 + k * 0.08)); f.rotation.x = -1.6; pv.add(f); } }
@@ -395,14 +417,14 @@ function lagDyr(o, el) {
   /* kraft-aura på bakken */
   const aura = new THREE.Mesh(new THREE.RingGeometry(Math.max(o.b, o.l) * 0.6, Math.max(o.b, o.l) * 0.8, 32), new THREE.MeshBasicMaterial({color: elF, transparent: true, opacity: 0.55, side: THREE.DoubleSide}));
   aura.rotation.x = -Math.PI / 2; aura.position.y = 0.04; g.add(aura);
-  g.userData = {kropp, hode, ben, hale, m, m2, vinger, flammeL, aura, fase: rnd() * 6, hoyde: hode.position.y + hr * (F === 'hare' ? 2.4 : 1)};
+  g.userData = {kropp, hode, ben, hale, m, m2, vinger, flammeL, aura, svev: F === 'flaggermus', fase: rnd() * 6, hoyde: hode.position.y + hr * (F === 'hare' ? 2.4 : 1)};
   return g;
 }
 function animerDyr(g, fart, dt) {
   const u = g.userData; u.fase += dt * (4 + fart * 1.6);
   const sv = Math.min(1, fart / 2) * 0.6;
   u.ben.forEach((b, i) => { b.rotation.x = Math.sin(u.fase + (i % 2 ? Math.PI : 0)) * sv; });
-  u.kropp.position.y = Math.abs(Math.sin(u.fase)) * 0.08 * Math.min(1, fart);
+  u.kropp.position.y = u.svev ? 0.7 + Math.sin(u.fase * 0.9) * 0.15 : Math.abs(Math.sin(u.fase)) * 0.08 * Math.min(1, fart);
   u.hale.rotation.y = Math.sin(u.fase * 0.7) * 0.4;
   u.vinger.forEach(w => { w.pv.rotation.z = w.sd * (0.2 + Math.sin(u.fase * 1.5) * 0.35); });
   u.flammeL.forEach((f, i) => { f.scale.y = 0.7 + Math.abs(Math.sin(u.fase * 2 + i)) * 0.8; });
@@ -543,7 +565,7 @@ function oppdaterKnapper() {
   $('knappT1').setAttribute('aria-label', 'Trekk 1: ' + følgere.map(x => x.a.t[0]).join(', '));
   $('knappT2').setAttribute('aria-label', 'Trekk 2: ' + følgere.map(x => x.a.t[1]).join(', '));
   $('knappT1').style.background = 'linear-gradient(#ffd75e,#e08a1c)';
-  $('knappT2').style.background = f.a.el === 'ild' ? 'linear-gradient(#ff9a3d,#e0451c)' : f.a.el === 'vann' ? 'linear-gradient(#5cc8ff,#1f6fd1)' : 'linear-gradient(#8be36f,#2f9a2f)';
+  $('knappT2').style.background = EL[f.a.el].knapp;
 }
 
 /* ---------- Kamp ---------- */
@@ -553,8 +575,8 @@ function nærmesteVill(fra, maks) { let best = null, bd = maks; ville.forEach(d 
 function skade(f, d, grunn) {
   let x = grunn * (1 + (f.m.niva - 1) * 0.2);
   let tekst = '';
-  if (STERK[f.a.el] === d.a.el) { x *= 1.5; tekst = 'Supereffektivt! '; }
-  else if (STERK[d.a.el] === f.a.el) { x *= 0.6; }
+  if (STERK[f.a.el].includes(d.a.el)) { x *= 1.5; tekst = 'Supereffektivt! '; }
+  else if (STERK[d.a.el].includes(f.a.el)) { x *= 0.6; }
   return {x, tekst};
 }
 function treff(d, f, grunn, fra) {
@@ -631,10 +653,11 @@ function fangFerdig(d) {
 /* ---------- Egg ---------- */
 function klekk(i) {
   s.egg.splice(i, 1);
-  let art = EGGARTER[Math.floor(tilf() * EGGARTER.length)];
-  if (tilf() < 0.45) art = ['krystallkatt', 'solugle', 'blomsterhjort'][Math.floor(tilf() * 3)];
+  let sum = EGGVEKT.reduce((a, [, v]) => a + v, 0), x = tilf() * sum, art = EGGVEKT[0][0];
+  for (const [k, v] of EGGVEKT) { if ((x -= v) < 0) { art = k; break; } }
   const ny = {id: s.neste++, art, niva: 2, xp: 0}; s.mix.push(ny);
   let tekst = `🐣 Egget klekket! Det ble en ${ARTER[art].navn} ${ARTER[art].ikon}!`;
+  if (ARTER[art].sj) tekst = (art === 'krystalldrage' ? '👑 WOW! ' : '') + tekst + ` ${SJELDEN[ARTER[art].sj].navn}!`;
   if (ARTER[art].egg) tekst += ' Den finnes bare i egg!';
   if (s.lag.length < MAKS_LAG) { s.lag.push(ny.id); byggLag(); }
   gnister(sp.x, 1.5, sp.z, 0xfff07a, 30);
@@ -646,7 +669,7 @@ function lagKort(m, klikk, med) {
   const a = ARTER[m.art], b = document.createElement('button'); b.type = 'button'; b.className = 'mix' + (med ? ' med' : '');
   b.innerHTML = `<span class="ik"></span><span><b></b><small></small></span>`;
   b.querySelector('.ik').textContent = a.ikon;
-  b.querySelector('b').textContent = `${a.navn} ${EL[a.el].ikon}` + (med ? ' ✅' : '');
+  b.querySelector('b').textContent = `${a.navn} ${EL[a.el].ikon}` + (a.sj ? ' ' + SJELDEN[a.sj].navn.split(' ')[0] : '') + (med ? ' ✅' : '');
   b.querySelector('small').textContent = m.niva ? `⚡ Kraft ${kraft(m)} · nivå ${m.niva} · ${a.t[0]} og ${a.t[1]}` : `${a.t[0]} og ${a.t[1]}`;
   b.addEventListener('click', klikk); return b;
 }

@@ -50,3 +50,9 @@ Evens spill i Pokémon-stil med egne skapninger (idé 13.11.2026, tatt opp igjen
 Felles løsninger: EVN-PAUSE v2 (med kart) og EVN-NULLSTILL v1 kopiert uendret fra Pets-landsbyen 0.2.0 (som har dem fra Min Bondegård 0.43.0), `statistikk.js`, EVN-roboten (`ecoins/helt-robot-v2.glb`), Three.js r128 fra `vendor/`. Ingen EVN Game Template er implementert ennå.
 
 Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.
+
+## Versjon 0.6.0 – nye og sjeldne Mixlinger (Even 11.12: «ja, adde de og noen flere»)
+- Tre nye elementer: lyn ⚡, is ❄️ og mørke 🌑. Lyn slår vann, is slår plante, ild slår is, mørke slår lyn.
+- Fem nye arter: Tordenulv (lyn), Skyggeflaggermus (mørke) og Krystalldrage (is) fra egg; Lynekorn (lyn) og Ispingvin (is) vilt i skogen.
+- Sjeldenhet: ⭐ Sjelden, 🌟 Supersjelden og 👑 Legendarisk. Sjeldne gir mer kraft og klekkes sjeldnere.
+- Krystalldragen er legendarisk (ca. 2 % av eggene).
