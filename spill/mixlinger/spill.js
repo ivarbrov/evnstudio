@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.2.0';
+const VERSJON = window.PL_VERSJON || '0.3.0';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -176,53 +176,87 @@ function synkTrær() {
   busk.castShadow = true; scene.add(busk, sopp);
 })();
 
-/* ---------- Mixlinger bygget av klosser ---------- */
+/* Mixlinger i tegnefilmstil (Even 11.12: «som Pokémon», men egne figurer): runde, glatte kropper,
+   store øyne, sinte bryn og skarpe horn, pigger og hoggtenner */
+const TOON = (function () { const d = new Uint8Array([90, 90, 90, 170, 170, 170, 255, 255, 255]); const t = new THREE.DataTexture(d, 3, 1, THREE.RGBFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+const toon = farge => new THREE.MeshToonMaterial({color: farge, gradientMap: TOON});
+const KULE = new THREE.SphereGeometry(1, 22, 16);
+function kule(rx, ry, rz, m) { const x = new THREE.Mesh(KULE, m); x.scale.set(rx, ry, rz); x.castShadow = true; return x; }
+function spiss(r, h, m) { const x = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10), m); x.castShadow = true; return x; }
+function lys(farge, f) { return new THREE.Color(farge).lerp(new THREE.Color(0xffffff), f).getHex(); }
 function lagDyr(o, el) {
   const g = new THREE.Group(), kropp = new THREE.Group(); g.add(kropp);
-  const m = mat(o.farge), m2 = mat(o.farge2 || o.farge);
-  const b = boks(o.b, o.h, o.l, m); b.position.y = o.ben + o.h / 2; kropp.add(b);
-  const hode = new THREE.Group(); hode.position.set(0, o.ben + o.h + (o.hals || 0), o.l / 2 + o.hode * 0.2); kropp.add(hode);
-  const ho = boks(o.hode * 0.95, o.hode * 0.85, o.hode * (o.snute || 1.2), m); hode.add(ho);
-  if (o.hals) { const h = boks(o.b * 0.45, o.hals + 0.3, o.b * 0.5, m); h.position.set(0, o.ben + o.h + o.hals / 2 - 0.1, o.l / 2 - 0.1); h.rotation.x = 0.35; kropp.add(h); }
-  const oyeM = new THREE.MeshBasicMaterial({color: 0x1a1a1a});
-  const oyeS = o.froskeoyne ? 0.22 : 0.11;
+  const elF = EL[el].farge;
+  const m = toon(o.farge), m2 = toon(o.farge2 || o.farge), mage = toon(lys(o.farge, 0.55));
+  const skarp = toon(lys(elF, 0.15)), ben_ = toon(0xfff4dc), svart = new THREE.MeshBasicMaterial({color: 0x161320}), hvit = new THREE.MeshBasicMaterial({color: 0xffffff});
+  const by = o.ben + o.h / 2;
+  const kr = kule(o.b * 0.58, o.h * 0.62, o.l * 0.55, m); kr.position.y = by; kropp.add(kr);
+  const bl = kule(o.b * 0.42, o.h * 0.45, o.l * 0.35, mage); bl.position.set(0, by - o.h * 0.08, o.l * 0.25); kropp.add(bl);
+  /* hodet */
+  const hr = o.hode * 0.62, hode = new THREE.Group();
+  if (o.blekk) hode.position.set(0, by + o.h * 0.25, o.l * 0.1);
+  else hode.position.set(0, o.ben + o.h * 0.95 + (o.hals || 0), o.l * 0.5);
+  kropp.add(hode);
+  const ho = kule(hr, hr * 0.92, hr * Math.max(0.9, (o.snute || 1) * 0.75), m); hode.add(ho);
+  if ((o.snute || 1) > 1.1) { const sn = kule(hr * 0.5, hr * 0.42, hr * 0.6, mage); sn.position.set(0, -hr * 0.25, hr * (o.snute || 1) * 0.6); hode.add(sn); }
+  if (o.hals) { const h = kule(o.b * 0.25, o.hals * 0.8, o.b * 0.25, m); h.position.set(0, o.ben + o.h * 0.75 + o.hals * 0.4, o.l * 0.42); h.rotation.x = 0.35; kropp.add(h); }
+  /* store øyne med glans og sinte bryn */
+  const front = hr * Math.max(0.9, (o.snute || 1) * 0.75) * 0.78, oy = o.froskeoyne ? hr * 0.75 : hr * 0.18, oR = hr * (o.froskeoyne ? 0.34 : 0.3);
   [-1, 1].forEach(sd => {
-    if (o.froskeoyne) { const hv = boks(0.28, 0.28, 0.28, mat(0xffffff)); hv.position.set(sd * o.hode * 0.32, o.hode * 0.5, o.hode * 0.2); hode.add(hv); }
-    const oy = boks(oyeS * 0.9, oyeS, 0.06, oyeM); oy.castShadow = false;
-    oy.position.set(sd * o.hode * 0.3, o.froskeoyne ? o.hode * 0.5 : o.hode * 0.15, o.froskeoyne ? o.hode * 0.2 + 0.15 : o.hode * (o.snute || 1.2) / 2); hode.add(oy);
+    const x = sd * hr * 0.42, z = o.froskeoyne ? hr * 0.3 : front;
+    if (o.froskeoyne) { const bul = kule(oR * 1.15, oR * 1.1, oR * 1.1, m); bul.position.set(x, oy, z - 0.04); hode.add(bul); }
+    const hv = kule(oR * 0.85, oR, oR * 0.55, hvit); hv.castShadow = false; hv.position.set(x, oy, z + oR * 0.3); hode.add(hv);
+    const pu = kule(oR * 0.5, oR * 0.62, oR * 0.3, svart); pu.castShadow = false; pu.position.set(x - sd * oR * 0.08, oy - oR * 0.05, z + oR * 0.7); hode.add(pu);
+    const gl = kule(oR * 0.16, oR * 0.16, oR * 0.1, hvit); gl.castShadow = false; gl.position.set(x + oR * 0.18, oy + oR * 0.25, z + oR * 0.92); hode.add(gl);
+    const br = kule(oR * 0.95, oR * 0.18, oR * 0.2, svart); br.castShadow = false; br.position.set(x + sd * oR * 0.05, oy + oR * 0.95, z + oR * 0.45); br.rotation.z = sd * 0.5; hode.add(br);
   });
-  if (o.øre > 0.1) [-1, 1].forEach(sd => { const ø = boks(0.14, o.øre, 0.1, m2); ø.position.set(sd * o.hode * 0.3, o.hode * 0.45 + o.øre / 2, -0.05); hode.add(ø); });
+  /* munn med hoggtenner */
+  const mz = hr * Math.max(0.9, (o.snute || 1) * 0.75) * 0.92 + ((o.snute || 1) > 1.1 ? hr * 0.3 : 0);
+  const munn = kule(hr * 0.3, hr * 0.07, hr * 0.08, svart); munn.castShadow = false; munn.position.set(0, -hr * 0.42, mz); hode.add(munn);
+  [-1, 1].forEach(sd => { const t = spiss(hr * 0.06, hr * 0.2, ben_); t.position.set(sd * hr * 0.17, -hr * 0.52, mz + 0.01); t.rotation.x = Math.PI; hode.add(t); });
+  /* spisse ører */
+  if (o.øre > 0.1) [-1, 1].forEach(sd => { const ø = spiss(hr * 0.22, o.øre * 1.2, m2); ø.position.set(sd * hr * 0.55, hr * 0.7 + o.øre * 0.4, -hr * 0.1); ø.rotation.z = -sd * 0.35; hode.add(ø); });
+  /* bein */
   const ben = [];
   if (o.blekk) {
-    for (let i = 0; i < 6; i++) { const v = i / 6 * Math.PI * 2, p = new THREE.Group(); p.position.set(Math.cos(v) * o.b * 0.4, o.ben, Math.sin(v) * o.l * 0.4); const l = boks(0.18, o.ben + 0.1, 0.18, m2); l.position.y = -o.ben / 2; p.add(l); p.rotation.z = Math.cos(v) * 0.5; p.rotation.x = -Math.sin(v) * 0.5; kropp.add(p); ben.push(p); }
-    hode.position.set(0, o.ben + o.h + o.hode * 0.3, 0);
+    for (let i = 0; i < 6; i++) { const v = i / 6 * Math.PI * 2 + 0.5, p = new THREE.Group(); p.position.set(Math.cos(v) * o.b * 0.35, o.ben + 0.05, Math.sin(v) * o.l * 0.35);
+      const l = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.04, o.ben + 0.35, 8), m2); l.castShadow = true; l.position.y = -(o.ben + 0.35) / 2; p.add(l);
+      p.rotation.z = Math.cos(v) * 0.7; p.rotation.x = -Math.sin(v) * 0.7; kropp.add(p); ben.push(p); }
   } else {
-    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz]) => { const p = new THREE.Group(); p.position.set(sx * (o.b / 2 - 0.12), o.ben, sz * (o.l / 2 - 0.15)); const l = boks(0.2, o.ben, 0.2, m2); l.position.y = -o.ben / 2; p.add(l); kropp.add(p); ben.push(p); });
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz]) => { const p = new THREE.Group(); p.position.set(sx * o.b * 0.36, o.ben + 0.05, sz * o.l * 0.3);
+      const l = kule(0.13 + o.b * 0.06, (o.ben + 0.12) / 2, 0.13 + o.b * 0.06, m2); l.position.y = -(o.ben + 0.05) / 2; p.add(l);
+      const fot = kule(0.15 + o.b * 0.06, 0.08, 0.2 + o.b * 0.05, m2); fot.position.set(0, -o.ben, 0.05); p.add(fot);
+      [-1, 0, 1].forEach(k => { const klo = spiss(0.035, 0.12, ben_); klo.position.set(k * 0.07, -o.ben, 0.25 + o.b * 0.04); klo.rotation.x = Math.PI / 2; p.add(klo); });
+      kropp.add(p); ben.push(p); });
   }
-  const hale = boks(0.15, 0.15, o.hale || 0.3, m2); hale.position.set(0, o.ben + o.h * 0.8, -o.l / 2 - (o.hale || 0.3) / 2); hale.rotation.x = -0.5; kropp.add(hale);
-  if (o.kvister) [-1, 1].forEach(sd => { const k = boks(0.1, 0.5, 0.1, mat(0x5a3a20)); k.position.set(sd * 0.2, o.hode * 0.6, 0); k.rotation.z = sd * 0.5; hode.add(k); const bl = boks(0.25, 0.08, 0.25, m2); bl.position.set(sd * 0.32, o.hode * 0.85, 0); hode.add(bl); });
-  if (o.sopp) { const h = boks(0.6, 0.2, 0.6, m2); h.position.set(0, o.hode * 0.55, -0.1); hode.add(h); }
-  /* kule og farlige (Even 11.12): pigger, horn, støttenner, vinger, flammer og sinte øyenbryn */
-  const elF = EL[el].farge, pigM = mat(new THREE.Color(elF).multiplyScalar(0.75).getHex()), benM = mat(0xf2e6c9);
-  [-1, 1].forEach(sd => { const br = boks(o.hode * 0.38, 0.07, 0.08, new THREE.MeshBasicMaterial({color: 0x111111})); br.castShadow = false;
-    br.position.set(sd * o.hode * 0.28, (o.froskeoyne ? o.hode * 0.5 : o.hode * 0.15) + 0.14, (o.froskeoyne ? o.hode * 0.2 + 0.16 : o.hode * (o.snute || 1.2) / 2 + 0.01)); br.rotation.z = sd * 0.45; hode.add(br); });
-  if (o.pigger) for (let i = 0; i < o.pigger; i++) { const p = new THREE.Mesh(new THREE.ConeGeometry(0.13 + o.b * 0.06, 0.45 + o.h * 0.2, 4), pigM); p.castShadow = true;
-    p.position.set(0, o.ben + o.h + 0.18, o.l * 0.35 - i * (o.l * 0.8 / Math.max(1, o.pigger - 1))); p.rotation.x = -0.35; kropp.add(p); }
-  if (o.horn) [-1, 1].forEach(sd => { const h = new THREE.Mesh(new THREE.ConeGeometry(0.08 * (o.horn > 1 ? 1.3 : 1), 0.45 * (o.horn > 1 ? 1.6 : 1), 4), benM); h.castShadow = true;
-    h.position.set(sd * o.hode * 0.3, o.hode * 0.5 + 0.2, 0); h.rotation.z = -sd * 0.45; h.rotation.x = 0.3; hode.add(h); });
-  if (o.tenner) [-1, 1].forEach(sd => { const h = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.3, 4), benM); h.position.set(sd * o.hode * 0.3, -o.hode * 0.2, o.hode * (o.snute || 1.2) / 2); h.rotation.x = -2.6; hode.add(h); });
+  /* hale */
+  const hale = new THREE.Group(); hale.position.set(0, o.ben + o.h * 0.6, -o.l * 0.42); kropp.add(hale);
+  const hl = o.hale || 0.3;
+  if (hl > 0.5) { const h = kule(0.18 + hl * 0.12, 0.18 + hl * 0.12, hl * 0.65, m2); h.position.z = -hl * 0.4; h.position.y = hl * 0.25; h.rotation.x = 0.6; hale.add(h); }
+  else { const h = spiss(0.12, hl + 0.2, m2); h.rotation.x = -2; h.position.z = -(hl + 0.2) * 0.4; hale.add(h); }
+  /* skarpe detaljer */
+  if (o.kvister) [-1, 1].forEach(sd => { const k = spiss(0.07, 0.6, toon(0x5a3a20)); k.position.set(sd * hr * 0.45, hr * 0.95, 0); k.rotation.z = -sd * 0.5; hode.add(k); const bl2 = kule(0.18, 0.06, 0.14, m2); bl2.position.set(sd * hr * 0.75, hr * 1.2, 0); hode.add(bl2); });
+  if (o.sopp) { const h = kule(hr * 1.1, hr * 0.45, hr * 1.1, m2); h.position.set(0, hr * 0.85, -0.05); hode.add(h); for (let i = 0; i < 5; i++) { const p = kule(0.07, 0.03, 0.07, hvit); p.position.set(Math.cos(i * 1.3) * hr * 0.6, hr * 1.15, Math.sin(i * 1.3) * hr * 0.6); hode.add(p); } }
+  if (o.pigger) for (let i = 0; i < o.pigger; i++) { const f = o.pigger > 1 ? i / (o.pigger - 1) : 0.5; const p = spiss(0.08 + o.b * 0.06, 0.35 + o.h * 0.35 * (1 - Math.abs(f - 0.4)), skarp);
+    p.position.set(0, by + o.h * 0.55, o.l * 0.3 - f * o.l * 0.75); p.rotation.x = -0.45; kropp.add(p); }
+  if (o.horn) [-1, 1].forEach(sd => { const lang = o.horn > 1 ? 1.6 : 1;
+    const h1 = spiss(hr * 0.13, hr * 0.55 * lang, ben_); h1.position.set(sd * hr * 0.38, hr * 0.95, -hr * 0.05); h1.rotation.set(-0.25, 0, -sd * 0.35); hode.add(h1);
+    const h2 = spiss(hr * 0.07, hr * 0.4 * lang, ben_); h2.position.set(sd * hr * (0.38 + 0.2 * lang), hr * (0.95 + 0.4 * lang), -hr * 0.2); h2.rotation.set(-0.8, 0, -sd * 0.9); hode.add(h2); });
+  if (o.tenner) [-1, 1].forEach(sd => { const t = spiss(0.06, 0.32, ben_); t.position.set(sd * hr * 0.35, -hr * 0.3, mz); t.rotation.x = -0.4; t.rotation.z = sd * 0.3; hode.add(t); });
   const vinger = [];
-  if (o.vinger) [-1, 1].forEach(sd => { const pv = new THREE.Group(); pv.position.set(sd * o.b / 2, o.ben + o.h * 0.8, 0); const v = boks(o.b * 1.1, 0.06, o.l * 0.7, mat(new THREE.Color(o.farge2 || o.farge).getHex())); v.position.x = sd * o.b * 0.55; pv.add(v);
-    const tupp = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.4, 4), pigM); tupp.position.set(sd * o.b * 1.1, 0, -o.l * 0.3); tupp.rotation.x = -1.4; pv.add(tupp); kropp.add(pv); vinger.push({pv, sd}); });
+  if (o.vinger) [-1, 1].forEach(sd => { const pv = new THREE.Group(); pv.position.set(sd * o.b * 0.45, by + o.h * 0.25, -o.l * 0.05);
+    const v = kule(o.b * 0.75, 0.05, o.l * 0.42, toon(lys(o.farge2 || o.farge, 0.2))); v.position.set(sd * o.b * 0.7, 0.05, -o.l * 0.12); v.rotation.y = sd * 0.35; pv.add(v);
+    for (let k = 0; k < 3; k++) { const f = spiss(0.06, 0.35, skarp); f.position.set(sd * o.b * (0.9 + k * 0.25), 0.05, -o.l * (0.35 + k * 0.08)); f.rotation.x = -1.6; pv.add(f); }
+    kropp.add(pv); vinger.push({pv, sd}); });
   const flammeL = [];
   if (o.flammer) { const fm = new THREE.MeshBasicMaterial({color: elF}), fm2 = new THREE.MeshBasicMaterial({color: 0xffe14d});
-    for (let i = 0; i < 4; i++) { const f = boks(0.16, 0.3, 0.16, i % 2 ? fm2 : fm); f.castShadow = false; f.position.set((i - 1.5) * 0.12, o.ben + o.h * 0.6, -o.l / 2 - 0.12 - (i % 2) * 0.12); kropp.add(f); flammeL.push(f); } }
+    for (let i = 0; i < 5; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.11 - (i % 2) * 0.03, 0.42, 8), i % 2 ? fm2 : fm); f.position.set((i - 2) * 0.07, 0.15, -(hl + 0.2) * 0.75 - (i % 2) * 0.06); hale.add(f); flammeL.push(f); } }
+  /* elementkrystall i panna */
+  const krys = new THREE.Mesh(new THREE.OctahedronGeometry(hr * 0.14, 0), new THREE.MeshBasicMaterial({color: elF})); krys.position.set(0, hr * 0.62, front * 0.85); hode.add(krys);
   /* kraft-aura på bakken */
-  const aura = new THREE.Mesh(new THREE.RingGeometry(Math.max(o.b, o.l) * 0.55, Math.max(o.b, o.l) * 0.75, 4), new THREE.MeshBasicMaterial({color: elF, transparent: true, opacity: 0.55, side: THREE.DoubleSide}));
+  const aura = new THREE.Mesh(new THREE.RingGeometry(Math.max(o.b, o.l) * 0.6, Math.max(o.b, o.l) * 0.8, 32), new THREE.MeshBasicMaterial({color: elF, transparent: true, opacity: 0.55, side: THREE.DoubleSide}));
   aura.rotation.x = -Math.PI / 2; aura.position.y = 0.04; g.add(aura);
-  /* elementmerke på ryggen */
-  const merke = boks(0.22, 0.22, 0.22, new THREE.MeshBasicMaterial({color: EL[el].farge})); merke.position.set(0, o.ben + o.h + 0.12, -o.l * 0.15); merke.castShadow = false; kropp.add(merke);
-  g.userData = {kropp, hode, ben, hale, m, m2, vinger, flammeL, aura, fase: rnd() * 6, hoyde: o.ben + o.h + (o.hals || 0) + o.hode};
+  g.userData = {kropp, hode, ben, hale, m, m2, vinger, flammeL, aura, fase: rnd() * 6, hoyde: hode.position.y + hr};
   return g;
 }
 function animerDyr(g, fart, dt) {
@@ -702,5 +736,5 @@ EVNNullstill({
   plasser: el => { $('startBtn').after(el); }, vis: () => !startet
 });
 /* Testkrok for automatiske tester (bare med ?test) */
-if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag};
+if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag, lagDyr, ARTER, scene, kamera};
 })();

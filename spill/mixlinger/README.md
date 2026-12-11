@@ -27,6 +27,12 @@ Evens spill i Pokémon-stil med egne skapninger (idé 13.11.2026, tatt opp igjen
 - Pigger på ryggen, horn, støttenner, vinger som flakser og flammer på halen, ulikt for hver art.
 - Kraften vises over hver Mixling (⚡) og i lag-menyen. Mixlingene er større.
 
+## Versjon 0.3.0 – runde tegnefilm-figurer (Even 11.12: «som Pokémon»)
+- Mixlingene er ikke lenger klosser. De har runde, glatte kropper med tegnefilm-skygge (MeshToonMaterial).
+- Store øyne med glans, sinte bryn, munn med hoggtenner, spisse ører, klør og en elementkrystall i panna.
+- Pigger, horn, støttenner, vinger og flammer fra 0.2 beholdes. Egne figurer, ingen kopier.
+- Verden (trær, fjell, leir) er uendret.
+
 Felles løsninger: EVN-PAUSE v2 (med kart) og EVN-NULLSTILL v1 kopiert uendret fra Pets-landsbyen 0.2.0 (som har dem fra Min Bondegård 0.43.0), `statistikk.js`, EVN-roboten (`ecoins/helt-robot-v2.glb`), Three.js r128 fra `vendor/`. Ingen EVN Game Template er implementert ennå.
 
 Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.
