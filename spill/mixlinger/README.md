@@ -105,3 +105,12 @@ Ikke publisert. Krever Evens spilltest, EVN Game QA og voksen godkjenning.
 - Lysende hatter ligger rundt i verden (3 om gangen, vist som 🎩 på kartet). Når du går bort til en, får du hatten for alltid (`hatter` i lagringen).
 - Velg hatt med 🎩-knappen ved hver Mixling i 🐾-menyen (`hatt` på hver Mixling). Jule-Mixlinger har nisselue til du velger noe annet.
 - Hattene er bare pynt og endrer ikke kraften.
+
+## Versjon 0.14.0 – Lysløve og Demonløve
+
+Evens engel og demon (egne design):
+
+- Ny form `love` (løve) med manke, runde ører og hale med dusk.
+- Nytt element ✨ lys (sterk mot mørke; mørke er sterk mot lys).
+- **Lysløve** ✨ – hvit med gullmanke, glorie og vinger. 👑 Legendarisk, fra egg.
+- **Demonløve** 🌑 – svart med rød manke, horn, vinger og flammer. 👑 Legendarisk, fra egg.
