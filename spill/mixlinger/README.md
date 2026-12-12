@@ -123,3 +123,11 @@ Even ønsket tre nye dyr, og ett skulle være en hai:
 - **Bølgehai** 🦈 (vann) – vill i Jungelen, og kan komme fra egg.
 - **Skyggekatt** 🐈‍⬛ (mørke) – ⭐ sjelden, bare fra egg.
 - **Glødhjort** 🦌 (ild) – vill i Skogen, og kan komme fra egg.
+
+## Versjon 0.16.0 – Oni-er og Japan
+
+Even ønsket oni-figurer i japansk stil (egne design), ikke bare fra egg, og en egen Japan-verden med bare oni-er:
+
+- Oni-utseende: vill manke, horn, hoggtenner, tigerstripet lendeklede og pigget kølle.
+- **Hi-oni** 👹 (ild, 🌟 supersjelden), **Kōri-oni** 👹 (is, 🌟 supersjelden), **Kaminari-oni** 👹 (lyn, 👑 legendarisk).
+- Nytt sted **Japan** ⛩️ på jordkloden: kirsebærtrær, røde torii-porter, steinlykter, pagode og kirsebærblader som daler. Bare oni-er lever vilt der. Oni-er kan også komme fra egg.

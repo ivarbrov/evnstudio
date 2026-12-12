@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.15.0';
+const VERSJON = window.PL_VERSJON || '0.16.0';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -96,7 +96,14 @@ const ARTER = {
   skyggekatt: {navn: 'Skyggekatt', ikon: '🐈‍⬛', el: 'morke', egg: true, sj: 'sjelden', t: ['Skyggeklo', 'Mørkesprang'],
     kropp: {form: 'katt', farge: 0x2a2238, farge2: 0xa06aff, b: 0.6, h: 0.55, l: 1.15, ben: 0.42, hode: 0.62, pigger: 3, flammer: 1}},
   glodhjort: {navn: 'Glødhjort', ikon: '🦌', el: 'ild', t: ['Glødgevir', 'Askestorm'],
-    kropp: {form: 'hjort', farge: 0x8a3a1f, farge2: 0xffa020, b: 0.6, h: 0.6, l: 1.3, ben: 0.9, hals: 0.45, hode: 0.5, horn: 2, flammer: 1}}
+    kropp: {form: 'hjort', farge: 0x8a3a1f, farge2: 0xffa020, b: 0.6, h: 0.6, l: 1.3, ben: 0.9, hals: 0.45, hode: 0.5, horn: 2, flammer: 1}},
+  /* 0.16 (Even 12.12: oni-figurer, japansk stil, egne design; ville bare i Japan, og fra egg) */
+  hioni: {navn: 'Hi-oni', ikon: '👹', el: 'ild', sj: 'super', t: ['Køllesmell', 'Ildbrøl'],
+    kropp: {form: 'gorilla', oni: 1, farge: 0xd8332a, farge2: 0x231c1c, ansikt: 0xf0705a, b: 1.0, h: 0.95, l: 0.85, ben: 0.38, hode: 0.62, horn: 1, tenner: 1, flammer: 1}},
+  korioni: {navn: 'Kōri-oni', ikon: '👹', el: 'is', sj: 'super', t: ['Iskølle', 'Frostbrøl'],
+    kropp: {form: 'gorilla', oni: 1, farge: 0x3a78d8, farge2: 0xeaf6ff, ansikt: 0x7fb0f0, b: 1.0, h: 0.95, l: 0.85, ben: 0.38, hode: 0.62, horn: 1, tenner: 1, pigger: 3}},
+  kaminarioni: {navn: 'Kaminari-oni', ikon: '👹', el: 'lyn', sj: 'legende', t: ['Tordenkølle', 'Lynregn'],
+    kropp: {form: 'gorilla', oni: 1, farge: 0x2f8a4a, farge2: 0xffe14d, ansikt: 0x6fc07a, b: 1.1, h: 1.0, l: 0.9, ben: 0.4, hode: 0.64, horn: 1, tenner: 1, striper: 1}}
 };
 /* eggtrekning med vekter: vanlige 8, sjeldne 6, supersjeldne 3, legendariske 2 (ca. 2 %) */
 const EGGVEKT = Object.keys(ARTER).filter(k => !ARTER[k].start && !ARTER[k].jul).map(k => [k, ARTER[k].sj ? SJELDEN[ARTER[k].sj].vekt : 8]);
@@ -127,6 +134,10 @@ const STEDER = {
   gruve: {navn: 'Gruva', ikon: '⛏️', apen: true, himmel: 0x1c1a22, bakke: ['#4a4038', 25, 14, 12], gran: 0, palme: 0, stalagmitt: true, lov: [0x1f4a1c, 0x6fae48], frø: 4242, antall: 1300,
     mengde: {busk: 0, stein: 700, sopp: 0, bregne: 0, gress: 0}, fjell: [0x3a3634, 0x5a5450, 0x2a2624], snogrense: 9, lys: 0.55, krystaller: true, takenFog: [14, 52],
     ville: ['krystallmus', 'krystallmus', 'krystallmus', 'gnistmus', 'lynekorn', 'glodrev'], passTil: 'skog'},
+  /* 0.16 (Even 12.12: «lage en japan verden me oni og sån») – kirsebærtrær, røde porter, pagode og steinlykter */
+  japan: {navn: 'Japan', ikon: '⛩️', apen: true, himmel: 0xd9c4cc, bakke: ['#4f8a3a', 90], gran: 0.18, palme: 0, lov: [0xe2709f, 0xffdcea], frø: 8080, antall: 1700,
+    mengde: {busk: 420, stein: 320, sopp: 0, bregne: 300, gress: 2800}, snogrense: 0.5, japan: true,
+    ville: ['hioni', 'hioni', 'hioni', 'korioni', 'korioni', 'korioni', 'kaminarioni']},
   orken: {navn: 'Ørkenen', ikon: '🏜️', apen: false},
   vulkan: {navn: 'Vulkanen', ikon: '🌋', apen: false}
 };
@@ -499,6 +510,33 @@ if (STED.jul) (function () {
   snøfall.p = new THREE.Points(geo, new THREE.PointsMaterial({color: 0xffffff, size: 0.18, transparent: true, opacity: 0.9})); snøfall.p.frustumCulled = false; scene.add(snøfall.p);
 })();
 
+/* Japan: røde torii-porter, steinlykter, en pagode og kirsebærblader som daler */
+if (STED.japan) (function () {
+  const rod = mat(0xd8321e), sort = mat(0x1e1a1a), stein = mat(0x9a968c), tak = mat(0x2f3440), lyktL = mat(0xffe08a, {emissive: 0x806020});
+  const torii = (x, z, sk) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.atan2(x, z); g.scale.setScalar(sk); scene.add(g);
+    [-1, 1].forEach(sd => { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 4, 12), rod); st.position.set(sd * 1.7, 2, 0); g.add(st); const fot = boks(0.6, 0.35, 0.6, sort); fot.position.set(sd * 1.7, 0.17, 0); g.add(fot); hindre.push({x: x + Math.cos(g.rotation.y) * sd * 1.7 * sk, z: z - Math.sin(g.rotation.y) * sd * 1.7 * sk, r: 0.35 * sk}); });
+    const b1 = boks(5.2, 0.35, 0.45, sort); b1.position.y = 4.15; g.add(b1); const b2 = boks(4.8, 0.3, 0.4, rod); b2.position.y = 3.85; g.add(b2);
+    const b3 = boks(4.2, 0.25, 0.3, rod); b3.position.y = 3.2; g.add(b3); const tv = boks(0.5, 0.7, 0.1, sort); tv.position.set(0, 3.55, 0.2); g.add(tv);
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; }); };
+  torii(0, -11, 1.1); [[22, 18], [-28, 32], [45, -30], [-50, -24], [62, 52], [-70, 60], [90, -10], [-15, -85]].forEach(([x, z]) => torii(x, z, 0.9));
+  const lykt = (x, z) => { const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+    const a = boks(0.7, 0.25, 0.7, stein); a.position.y = 0.12; g.add(a); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.9, 8), stein); b.position.y = 0.7; g.add(b);
+    const c = boks(0.6, 0.45, 0.6, lyktL); c.position.y = 1.35; g.add(c); const d = new THREE.Mesh(new THREE.ConeGeometry(0.6, 0.4, 4), stein); d.position.y = 1.8; d.rotation.y = Math.PI / 4; g.add(d);
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; }); hindre.push({x, z, r: 0.45}); };
+  [[-2.4, -9], [2.4, -9], [8, 6], [-9, 8], [30, 10], [-20, 40], [50, -40], [-40, -30]].forEach(([x, z]) => lykt(x, z));
+  /* pagode med fem etasjer */
+  const P = {x: 12, z: -10}, pg = new THREE.Group(); pg.position.set(P.x, 0, P.z); pg.rotation.y = -0.6; scene.add(pg);
+  const base = boks(4, 0.6, 4, stein); base.position.y = 0.3; pg.add(base);
+  for (let k = 0; k < 5; k++) { const w = 3 - k * 0.42, y = 0.6 + k * 1.35; const v = boks(w, 1.0, w, k ? rod : mat(0xf2e8d8)); v.position.y = y + 0.5; pg.add(v);
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.45, w * 0.95, 0.35, 4), tak); t.rotation.y = Math.PI / 4; t.position.y = y + 1.17; pg.add(t); }
+  const spir = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 1.6, 8), mat(0xd8b04a)); spir.position.y = 0.6 + 5 * 1.35 + 0.6; pg.add(spir);
+  pg.traverse(o => { if (o.isMesh) o.castShadow = true; }); hindre.push({x: P.x, z: P.z, r: 2.4});
+  /* kirsebærblader */
+  const n = 900, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 60; pos[i * 3 + 1] = Math.random() * 20; pos[i * 3 + 2] = (Math.random() - 0.5) * 60; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  snøfall.p = new THREE.Points(geo, new THREE.PointsMaterial({color: 0xffb3d0, size: 0.2, transparent: true, opacity: 0.9})); snøfall.p.frustumCulled = false; scene.add(snøfall.p);
+})();
+
 /* Mixlinger i tegnefilmstil (Even 11.12: «som Pokémon», men egne figurer): runde, glatte kropper,
    store øyne, sinte bryn og skarpe horn, pigger og hoggtenner */
 const TOON = (function () { const d = new Uint8Array([90, 90, 90, 170, 170, 170, 255, 255, 255]); const t = new THREE.DataTexture(d, 3, 1, THREE.RGBFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
@@ -694,6 +732,17 @@ function lagDyr(o, el, hatt) {
   if (o.flammer) { const fm = new THREE.MeshBasicMaterial({color: elF}), fm2 = new THREE.MeshBasicMaterial({color: 0xffe14d});
     if (F === 'gorilla') ben.slice(0, 2).forEach(p => { for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.15 - (i % 2) * 0.04, 0.6, 8), i % 2 ? fm2 : fm); f.position.set(p.userData.neve.x + (i - 1.5) * 0.1, p.userData.neve.y + 0.35, p.userData.neve.z + 0.1); p.add(f); flammeL.push(f); } });
     else for (let i = 0; i < 5; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.11 - (i % 2) * 0.03, 0.42, 8), i % 2 ? fm2 : fm); f.position.set((i - 2) * 0.07, 0.3, -0.2 - (i % 2) * 0.06 - (F === 'rev' ? 0.8 : 0)); hale.add(f); flammeL.push(f); } }
+  /* oni: vill manke, tigerstripet lendeklede og pigget kølle i høyre hånd */
+  if (o.oni) { const hm = toon(o.farge2);
+    for (let k = 0; k < 9; k++) { const v = (k / 8 - 0.5) * 2.6, t = spiss(hr * 0.2, hr * 0.7, hm); t.rotation.set(-0.9 - Math.abs(v) * 0.15, 0, -v * 0.55); legg(t, Math.sin(v) * hr * 0.75, hr * 0.55 + Math.cos(v) * hr * 0.3, -hr * 0.35, hode); }
+    const gul = toon(0xf2c23a), sv = toon(0x1a1414);
+    legg(kule(o.b * 0.66, 0.2, o.l * 0.52, gul), 0, o.ben + 0.12, 0);
+    for (let k = 0; k < 6; k++) { const v = k / 6 * Math.PI * 2, st = kule(0.05, 0.2, 0.05, sv); st.rotation.z = 0.4; legg(st, Math.cos(v) * o.b * 0.64, o.ben + 0.12, Math.sin(v) * o.l * 0.5); }
+    const p = ben[0], n = p.userData.neve, kø = new THREE.Group(); kø.position.set(n.x, n.y, n.z + 0.05); kø.rotation.set(0.35, 0, 0.75); p.add(kø);
+    const tre = toon(0x5a4030), stål = toon(0x8a8f9a);
+    const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.5, 8), tre); sk.position.y = -0.1; kø.add(sk);
+    const ho = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.14, 1.0, 10), tre); ho.position.y = 0.6; ho.castShadow = true; kø.add(ho);
+    for (let k = 0; k < 12; k++) { const v = k * 2.4, y = 0.25 + (k % 4) * 0.22, pg = spiss(0.05, 0.14, stål); pg.position.set(Math.cos(v) * 0.2, y, Math.sin(v) * 0.2); pg.rotation.set(Math.sin(v) * Math.PI / 2, 0, -Math.cos(v) * Math.PI / 2); kø.add(pg); } }
   /* elementkrystall i panna */
   if (F !== 'blekk') legg(new THREE.Mesh(new THREE.OctahedronGeometry(hr * 0.13, 0), new THREE.MeshBasicMaterial({color: elF})), 0, hr * 0.62, front * 0.88, hode);
   /* kraft-aura på bakken */
