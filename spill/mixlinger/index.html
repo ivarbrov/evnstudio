@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- EVN-SIKKERHET slutt -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mixlinger 0.17.0 – EVN Studio</title>
+<title>Mixlinger 0.17.1 – EVN Studio</title>
 <link rel="stylesheet" href="../../fonter/fonter.css">
 <link rel="icon" href="../../favicon.png">
 <style>
@@ -109,7 +109,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
     </div>
     <button class="stor evn-start" id="startBtn" type="button">▶ Start</button>
     <a class="evn-tilbake" id="evnTilbake" href="../../" hidden>← Tilbake til EVN Studio</a>
-    <div class="evn-ver" id="versjon">Versjon 0.17.0 · prototype</div>
+    <div class="evn-ver" id="versjon">Versjon 0.17.1 · prototype</div>
   </div>
 </div>
 
@@ -157,7 +157,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
   </div>
 </div>
 <script>
-window.PL_VERSJON = '0.17.0';
+window.PL_VERSJON = '0.17.1';
 window.addEventListener('error', function (e) { if (e && e.filename && e.filename.indexOf('statistikk') !== -1) return; var f = document.getElementById('feil'); if (f) f.classList.add('vis'); });
 window.PL_INGEN_WEBGL = (function () { try { var c = document.createElement('canvas'); return !(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return true; } })();
 if (window.PL_INGEN_WEBGL) { var b = document.getElementById('startBtn'), p = document.createElement('p'); b.hidden = true; p.style.cssText = 'font-size:18px;font-weight:800;color:#b23a1f;margin:8px 0';

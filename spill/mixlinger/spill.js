@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.17.0';
+const VERSJON = window.PL_VERSJON || '0.17.1';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -99,30 +99,30 @@ const ARTER = {
     kropp: {form: 'hjort', farge: 0x8a3a1f, farge2: 0xffa020, b: 0.6, h: 0.6, l: 1.3, ben: 0.9, hals: 0.45, hode: 0.5, horn: 2, flammer: 1}},
   /* 0.16 (Even 12.12: oni-figurer, japansk stil, egne design; ville bare i Japan, og fra egg) */
   hioni: {navn: 'Hi-oni', ikon: '👹', el: 'ild', sj: 'super', t: ['Køllesmell', 'Ildbrøl'],
-    kropp: {form: 'gorilla', oni: 1, farge: 0xd8332a, farge2: 0x231c1c, ansikt: 0xf0705a, b: 1.0, h: 0.95, l: 0.85, ben: 0.38, hode: 0.62, horn: 1, tenner: 1, flammer: 1}},
+    kropp: {rosa: 1, form: 'gorilla', oni: 1, farge: 0xd8332a, farge2: 0x231c1c, ansikt: 0xf0705a, b: 1.0, h: 0.95, l: 0.85, ben: 0.38, hode: 0.62, horn: 1, tenner: 1, flammer: 1}},
   korioni: {navn: 'Kōri-oni', ikon: '👹', el: 'is', sj: 'super', t: ['Iskølle', 'Frostbrøl'],
-    kropp: {form: 'gorilla', oni: 1, farge: 0x3a78d8, farge2: 0xeaf6ff, ansikt: 0x7fb0f0, b: 1.0, h: 0.95, l: 0.85, ben: 0.38, hode: 0.62, horn: 1, tenner: 1, pigger: 3}},
+    kropp: {rosa: 1, form: 'gorilla', oni: 1, farge: 0x3a78d8, farge2: 0xeaf6ff, ansikt: 0x7fb0f0, b: 1.0, h: 0.95, l: 0.85, ben: 0.38, hode: 0.62, horn: 1, tenner: 1, pigger: 3}},
   kaminarioni: {navn: 'Kaminari-oni', ikon: '👹', el: 'lyn', sj: 'legende', t: ['Tordenkølle', 'Lynregn'],
-    kropp: {form: 'gorilla', oni: 1, farge: 0x2f8a4a, farge2: 0xffe14d, ansikt: 0x6fc07a, b: 1.1, h: 1.0, l: 0.9, ben: 0.4, hode: 0.64, horn: 1, tenner: 1, striper: 1}},
+    kropp: {rosa: 1, form: 'gorilla', oni: 1, farge: 0x2f8a4a, farge2: 0xffe14d, ansikt: 0x6fc07a, b: 1.1, h: 1.0, l: 0.9, ben: 0.4, hode: 0.64, horn: 1, tenner: 1, striper: 1}},
   /* 0.17 (Even 12.12: «flere dyr, mange» i Japan, bare oni-er) */
   mizuoni: {navn: 'Mizu-oni', ikon: '👹', el: 'vann', t: ['Bølgekølle', 'Fossesmell'],
-    kropp: {form: 'gorilla', oni: 1, farge: 0x2aa6b8, farge2: 0x103a5a, ansikt: 0x7fd6e0, b: 0.95, h: 0.9, l: 0.82, ben: 0.36, hode: 0.6, horn: 1, tenner: 1, pigger: 3}},
+    kropp: {rosa: 1, form: 'gorilla', oni: 1, farge: 0x2aa6b8, farge2: 0x103a5a, ansikt: 0x7fd6e0, b: 0.95, h: 0.9, l: 0.82, ben: 0.36, hode: 0.6, horn: 1, tenner: 1, pigger: 3}},
   moorioni: {navn: 'Mori-oni', ikon: '👹', el: 'plante', t: ['Rotkølle', 'Bladstorm'],
-    kropp: {form: 'gorilla', oni: 1, farge: 0x7a5232, farge2: 0x5fd35f, ansikt: 0xb08a62, b: 1.05, h: 0.95, l: 0.85, ben: 0.38, hode: 0.62, horn: 1, tenner: 1, blader: 1}},
+    kropp: {rosa: 1, form: 'gorilla', oni: 1, farge: 0x7a5232, farge2: 0x5fd35f, ansikt: 0xb08a62, b: 1.05, h: 0.95, l: 0.85, ben: 0.38, hode: 0.62, horn: 1, tenner: 1, blader: 1}},
   kageoni: {navn: 'Kage-oni', ikon: '👹', el: 'morke', sj: 'sjelden', t: ['Skyggekølle', 'Mørkebrøl'],
-    kropp: {form: 'gorilla', oni: 1, farge: 0x3a2a55, farge2: 0x9a5cff, ansikt: 0x6a5a88, b: 1.0, h: 0.95, l: 0.85, ben: 0.38, hode: 0.62, horn: 1, tenner: 1, flammer: 1}},
+    kropp: {rosa: 1, form: 'gorilla', oni: 1, farge: 0x3a2a55, farge2: 0x9a5cff, ansikt: 0x6a5a88, b: 1.0, h: 0.95, l: 0.85, ben: 0.38, hode: 0.62, horn: 1, tenner: 1, flammer: 1}},
   hikarioni: {navn: 'Hikari-oni', ikon: '👹', el: 'lys', sj: 'legende', t: ['Gullkølle', 'Solstråle'],
-    kropp: {form: 'gorilla', oni: 1, farge: 0xf4ecd8, farge2: 0xffc83a, ansikt: 0xffe6b0, b: 1.1, h: 1.0, l: 0.9, ben: 0.4, hode: 0.64, horn: 1, tenner: 1, hatt0: 'glorie'}},
+    kropp: {rosa: 1, form: 'gorilla', oni: 1, farge: 0xf4ecd8, farge2: 0xffc83a, ansikt: 0xffe6b0, b: 1.1, h: 1.0, l: 0.9, ben: 0.4, hode: 0.64, horn: 1, tenner: 1, hatt0: 'glorie'}},
   chibioni: {navn: 'Chibi-oni', ikon: '👺', el: 'ild', t: ['Minikølle', 'Gnistsprett'],
-    kropp: {form: 'gorilla', oni: 1, farge: 0xff6a3a, farge2: 0x2a1a14, ansikt: 0xffa080, b: 0.6, h: 0.55, l: 0.5, ben: 0.22, hode: 0.62, horn: 1, tenner: 1}},
+    kropp: {rosa: 1, form: 'gorilla', oni: 1, farge: 0xff6a3a, farge2: 0x2a1a14, ansikt: 0xffa080, b: 0.6, h: 0.55, l: 0.5, ben: 0.22, hode: 0.62, horn: 1, tenner: 1}},
   kitsuneoni: {navn: 'Kitsune-oni', ikon: '🦊', el: 'ild', sj: 'sjelden', t: ['Revild', 'Ni-hale-flamme'],
-    kropp: {form: 'rev', farge: 0xf4f0ea, farge2: 0xd8321e, b: 0.5, h: 0.5, l: 1.05, ben: 0.4, hode: 0.6, horn: 1, tenner: 1, flammer: 1}},
+    kropp: {rosa: 1, form: 'rev', farge: 0xf4f0ea, farge2: 0xd8321e, b: 0.5, h: 0.5, l: 1.05, ben: 0.4, hode: 0.6, horn: 1, tenner: 1, flammer: 1}},
   nekooni: {navn: 'Neko-oni', ikon: '🐱', el: 'morke', t: ['Oniklo', 'Nattsprang'],
-    kropp: {form: 'katt', farge: 0x2a2238, farge2: 0xd8321e, b: 0.55, h: 0.5, l: 1.0, ben: 0.4, hode: 0.62, horn: 1, tenner: 1, pigger: 3}},
+    kropp: {rosa: 1, form: 'katt', farge: 0x2a2238, farge2: 0xd8321e, b: 0.55, h: 0.5, l: 1.0, ben: 0.4, hode: 0.62, horn: 1, tenner: 1, pigger: 3}},
   okamioni: {navn: 'Ōkami-oni', ikon: '🐺', el: 'is', sj: 'super', t: ['Frostbitt', 'Månehyl'],
-    kropp: {form: 'ulv', farge: 0xdfe8f2, farge2: 0x3a78d8, b: 0.65, h: 0.62, l: 1.25, ben: 0.5, hode: 0.64, horn: 1, tenner: 1, pigger: 5}},
+    kropp: {rosa: 1, form: 'ulv', farge: 0xdfe8f2, farge2: 0x3a78d8, b: 0.65, h: 0.62, l: 1.25, ben: 0.5, hode: 0.64, horn: 1, tenner: 1, pigger: 5}},
   tatsuoni: {navn: 'Tatsu-oni', ikon: '🐉', el: 'vann', sj: 'legende', t: ['Dragebølge', 'Tyfon'],
-    kropp: {form: 'drage', farge: 0xd8321e, farge2: 0xffc83a, b: 0.75, h: 0.65, l: 1.5, ben: 0.45, hode: 0.62, horn: 2, tenner: 1, pigger: 7, vinger: 1}}
+    kropp: {rosa: 1, form: 'drage', farge: 0xd8321e, farge2: 0xffc83a, b: 0.75, h: 0.65, l: 1.5, ben: 0.45, hode: 0.62, horn: 2, tenner: 1, pigger: 7, vinger: 1}}
 };
 /* eggtrekning med vekter: vanlige 8, sjeldne 6, supersjeldne 3, legendariske 2 (ca. 2 %) */
 const EGGVEKT = Object.keys(ARTER).filter(k => !ARTER[k].start && !ARTER[k].jul).map(k => [k, ARTER[k].sj ? SJELDEN[ARTER[k].sj].vekt : 8]);
@@ -765,8 +765,10 @@ function lagDyr(o, el, hatt) {
   /* elementkrystall i panna */
   if (F !== 'blekk') legg(new THREE.Mesh(new THREE.OctahedronGeometry(hr * 0.13, 0), new THREE.MeshBasicMaterial({color: elF})), 0, hr * 0.62, front * 0.88, hode);
   /* kraft-aura på bakken */
-  const aura = new THREE.Mesh(new THREE.RingGeometry(Math.max(o.b, o.l) * 0.6, Math.max(o.b, o.l) * 0.8, 32), new THREE.MeshBasicMaterial({color: elF, transparent: true, opacity: 0.55, side: THREE.DoubleSide}));
+  const aura = new THREE.Mesh(new THREE.RingGeometry(Math.max(o.b, o.l) * 0.6, Math.max(o.b, o.l) * (o.rosa ? 0.95 : 0.8), 32), new THREE.MeshBasicMaterial({color: o.rosa ? 0xff6ab4 : elF, transparent: true, opacity: 0.55, side: THREE.DoubleSide}));
   aura.rotation.x = -Math.PI / 2; aura.position.y = 0.04; g.add(aura);
+  if (o.rosa) { const R = Math.max(o.b, o.l, o.h + o.ben) * 0.95, sky = new THREE.Mesh(new THREE.SphereGeometry(R, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({color: 0xff6ec0, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide}));
+    sky.scale.y = 1.15; sky.position.y = 0.02; g.add(sky); }
   g.userData = {kropp, hode, ben, hale, m, m2, vinger, flammeL, aura, svev: F === 'flaggermus', fase: rnd() * 6, hoyde: hode.position.y + hr * (F === 'hare' ? 2.4 : 1)};
   return g;
 }
