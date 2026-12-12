@@ -135,3 +135,11 @@ Even ønsket oni-figurer i japansk stil (egne design), ikke bare fra egg, og en 
 ## Versjon 0.16.1 – Rosa Japan
 
 - Evens ønske: bakken i Japan er rosa, og det finnes bare kirsebærtrær der (ingen grantrær, gress eller bregner). Buskene og fjellfoten er også rosa.
+
+## Versjon 0.17.0 – Mange flere oni-er
+
+Even ønsket mange flere dyr i Japan (bare oni-er):
+
+- Oni-troll: **Mizu-oni** (vann), **Mori-oni** (plante), **Kage-oni** (mørke, ⭐), **Hikari-oni** (lys, 👑, glorie) og lille **Chibi-oni** (ild).
+- Oni-dyr med horn og hoggtenner: **Kitsune-oni** (rev, ild, ⭐), **Neko-oni** (katt, mørke), **Ōkami-oni** (ulv, is, 🌟) og **Tatsu-oni** (drage, vann, 👑).
+- Japan har nå 12 oni-arter. Alle kan også komme fra egg.
