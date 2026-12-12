@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.17.1';
+const VERSJON = window.PL_VERSJON || '0.18.0';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -24,7 +24,7 @@ const EL = {
 };
 const STERK = {ild: ['plante', 'is'], plante: ['vann'], vann: ['ild'], lyn: ['vann'], is: ['plante'], morke: ['lyn', 'lys'], lys: ['morke']};
 /* sjeldenhet: vanlig, sjelden, supersjelden, legendarisk (vekt i egg og kraftbonus) */
-const SJELDEN = {sjelden: {navn: '⭐ Sjelden', vekt: 6, bonus: 6}, super: {navn: '🌟 Supersjelden', vekt: 3, bonus: 10}, legende: {navn: '👑 Legendarisk', vekt: 2, bonus: 15}};
+const SJELDEN = {sjelden: {navn: '⭐ Sjelden', vekt: 6, bonus: 6}, super: {navn: '🌟 Supersjelden', vekt: 3, bonus: 10}, legende: {navn: '👑 Legendarisk', vekt: 2, bonus: 15}, mytisk: {navn: '✨ Mytisk', vekt: 0, bonus: 25}};
 const ARTER = {
   froggnist: {navn: 'Froggnist', ikon: '🐸', el: 'ild', start: true, t: ['Ildhopp', 'Flammetunge'],
     kropp: {form: 'frosk', farge: 0xff5a1f, farge2: 0xffd23f, b: 0.95, h: 0.5, l: 0.85, ben: 0.12, hode: 0.85, pigger: 4, horn: 1, flammer: 1}},
@@ -104,6 +104,9 @@ const ARTER = {
     kropp: {rosa: 1, form: 'gorilla', oni: 1, farge: 0x3a78d8, farge2: 0xeaf6ff, ansikt: 0x7fb0f0, b: 1.0, h: 0.95, l: 0.85, ben: 0.38, hode: 0.62, horn: 1, tenner: 1, pigger: 3}},
   kaminarioni: {navn: 'Kaminari-oni', ikon: '👹', el: 'lyn', sj: 'legende', t: ['Tordenkølle', 'Lynregn'],
     kropp: {rosa: 1, form: 'gorilla', oni: 1, farge: 0x2f8a4a, farge2: 0xffe14d, ansikt: 0x6fc07a, b: 1.1, h: 1.0, l: 0.9, ben: 0.4, hode: 0.64, horn: 1, tenner: 1, striper: 1}},
+  /* 0.18 (Even 12.12: sjelden Mixling som bare kommer under «admin abuse» – én i hver server). Utseendet velger Even. */
+  regnbuedrage: {navn: 'Regnbuedrage', ikon: '🌈', el: 'lys', sj: 'mytisk', abuse: true, t: ['Regnbuepust', 'Stjernestorm'],
+    kropp: {form: 'drage', farge: 0xff5ab4, farge2: 0x3ad8ff, b: 0.85, h: 0.72, l: 1.6, ben: 0.5, hode: 0.68, horn: 2, pigger: 7, vinger: 1, flammer: 1, rosa: 1}},
   /* 0.17 (Even 12.12: «flere dyr, mange» i Japan, bare oni-er) */
   mizuoni: {navn: 'Mizu-oni', ikon: '👹', el: 'vann', t: ['Bølgekølle', 'Fossesmell'],
     kropp: {rosa: 1, form: 'gorilla', oni: 1, farge: 0x2aa6b8, farge2: 0x103a5a, ansikt: 0x7fd6e0, b: 0.95, h: 0.9, l: 0.82, ben: 0.36, hode: 0.6, horn: 1, tenner: 1, pigger: 3}},
@@ -125,7 +128,7 @@ const ARTER = {
     kropp: {rosa: 1, form: 'drage', farge: 0xd8321e, farge2: 0xffc83a, b: 0.75, h: 0.65, l: 1.5, ben: 0.45, hode: 0.62, horn: 2, tenner: 1, pigger: 7, vinger: 1}}
 };
 /* eggtrekning med vekter: vanlige 8, sjeldne 6, supersjeldne 3, legendariske 2 (ca. 2 %) */
-const EGGVEKT = Object.keys(ARTER).filter(k => !ARTER[k].start && !ARTER[k].jul).map(k => [k, ARTER[k].sj ? SJELDEN[ARTER[k].sj].vekt : 8]);
+const EGGVEKT = Object.keys(ARTER).filter(k => !ARTER[k].start && !ARTER[k].jul && !ARTER[k].abuse).map(k => [k, ARTER[k].sj ? SJELDEN[ARTER[k].sj].vekt : 8]);
 
 /* ---------- Lagring ---------- */
 let s = {v: 1, mix: [], lag: [], egg: [], neste: 1};
@@ -836,7 +839,9 @@ function ledigPlass() {
   return {x: 30, z: 30};
 }
 function nyVill(art, plass) {
-  art = art || VILLE[Math.floor(tilf() * VILLE.length)];
+  if (!art) { /* oftest en art du ikke har fanget ennå (Even 12.12) */
+    const nye = VILLE.filter(k => !s.mix.some(m => m.art === k)), L = nye.length && tilf() < 0.75 ? nye : VILLE;
+    art = L[Math.floor(tilf() * L.length)]; }
   const a = ARTER[art], p = plass || ledigPlass();
   const avst0 = Math.hypot(p.x, p.z);
   const niva = Math.max(1, Math.min(8, Math.round(1 + (avst0 - LEIR) / 18 + (tilf() - 0.5) * 2)));
@@ -1062,10 +1067,12 @@ function fangFerdig(d) {
 /* ---------- Egg ---------- */
 function klekk(i) {
   s.egg.splice(i, 1);
-  let sum = EGGVEKT.reduce((a, [, v]) => a + v, 0), x = tilf() * sum, art = EGGVEKT[0][0];
-  for (const [k, v] of EGGVEKT) { if ((x -= v) < 0) { art = k; break; } }
+  /* Even 12.12: «ikke gøy å få de om og om igjen» – egg gir en art du ikke har ennå, så lenge det finnes noen */
+  const mangler = EGGVEKT.filter(([k]) => !s.mix.some(m => m.art === k)), POOL = mangler.length ? mangler : EGGVEKT;
+  let sum = POOL.reduce((a, [, v]) => a + v, 0), x = tilf() * sum, art = POOL[0][0];
+  for (const [k, v] of POOL) { if ((x -= v) < 0) { art = k; break; } }
   const ny = {id: s.neste++, art, niva: 2, xp: 0}; s.mix.push(ny);
-  let tekst = `🐣 Egget klekket! Det ble en ${ARTER[art].navn} ${ARTER[art].ikon}!`;
+  let tekst = `🐣 Egget klekket! Det ble en ${ARTER[art].navn} ${ARTER[art].ikon}!` + (mangler.length ? ' 🆕 Ny for deg!' : '');
   if (ARTER[art].sj) tekst = (art === 'krystalldrage' ? '👑 WOW! ' : '') + tekst + ` ${SJELDEN[ARTER[art].sj].navn}!`;
   if (ARTER[art].egg) tekst += ' Den finnes bare i egg!';
   if (s.lag.length < MAKS_LAG) { s.lag.push(ny.id); byggLag(); }
@@ -1139,6 +1146,59 @@ function reisTil(k) {
   setTimeout(() => location.reload(), TESTMODUS ? 50 : 700);
 }
 $('reiseLukk').addEventListener('click', lukkReise);
+/* Hemmelig ord (Even 12.12): skriv ordet riktig og få en premie, én gang per ord.
+   Ordet lagres bare som en kort sjekksum, så det ikke står rett i koden. Bytt ord: legg til en ny sjekksum i HEMMELIGE. */
+const HEMMELIGE = ['1mzhhrl'];
+const sjekksum = t => { let x = 2166136261; for (const c of t) { x ^= c.codePointAt(0); x = Math.imul(x, 16777619) >>> 0; } return x.toString(36); };
+if (!Array.isArray(s.koder)) s.koder = [];
+function apneKode() {
+  if (!startet || pauset || dialog) return;
+  dialog = true; $('kodeInn').value = ''; $('kodeSvar').textContent = '';
+  $('kode').classList.add('vis'); if (window.EVNPauseInert) EVNPauseInert($('kode')); $('kodeInn').focus();
+}
+function lukkKode() { dialog = false; $('kode').classList.remove('vis'); if (window.EVNPauseInert) EVNPauseInert(null); sist = performance.now(); }
+function provKode() {
+  const ord = $('kodeInn').value.trim().toUpperCase().replace(/\s+/g, ''), h = sjekksum(ord), svar = $('kodeSvar');
+  if (!ord) return;
+  if (!HEMMELIGE.includes(h)) { svar.style.color = '#c0392b'; svar.textContent = '❌ Feil ord. Prøv igjen!'; $('kodeInn').select(); return; }
+  if (s.koder.includes(h)) { svar.style.color = '#7a6a3a'; svar.textContent = '✅ Riktig! Men du har allerede fått premien for dette ordet.'; return; }
+  s.koder.push(h); lagre();
+  lukkKode(); startAbuse();
+}
+/* Admin abuse (Even 12.12): et riktig hemmelig ord starter en abuse i 3 minutter.
+   Én mytisk Mixling (én per server, og spillet ditt er din server) og noen sjeldne dukker opp i nærheten. Det som ikke er fanget når tida er ute, forsvinner. */
+const ABUSE_TID = 180, MYTISK = 'regnbuedrage', MYTISK_SJANSE = 0.5; /* Even 12.12: som i Steal – den gode kommer ikke i alle servere */
+const abuse = {t: 0, dyr: [], mytisk: false};
+function abusePlass() {
+  for (let n = 0; n < 80; n++) { const v = tilf() * Math.PI * 2, r = 16 + tilf() * 22, x = sp.x + Math.cos(v) * r, z = sp.z + Math.sin(v) * r;
+    if (Math.hypot(x, z) < VERDEN - 6 && Math.hypot(x, z) > LEIR + 3 && !hindre.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 1.2)) return {x, z}; }
+  return ledigPlass();
+}
+function startAbuse() {
+  abuse.t = ABUSE_TID; abuse.mytisk = TESTMODUS && /[?&]mytisk/.test(location.search) ? true : tilf() < MYTISK_SJANSE;
+  const sjeldne = Object.keys(ARTER).filter(k => ['super', 'legende'].includes(ARTER[k].sj) && !ARTER[k].jul && !ARTER[k].abuse);
+  const nye = [...(abuse.mytisk ? [MYTISK] : []), ...Array.from({length: 5}, () => sjeldne[Math.floor(tilf() * sjeldne.length)])];
+  nye.forEach((art, i) => { const d = nyVill(art, abusePlass()); if (!d) return; d.abuse = true;
+    if (abuse.mytisk && i < 1) { d.niva = 12; d.maks = d.liv = 8 + d.niva * 4; d.bar.lastChild.textContent = kraftTekst({art, niva: d.niva});
+      const str = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 40, 12, 1, true), new THREE.MeshBasicMaterial({color: 0xff8ad8, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide}));
+      str.position.y = 20; str.scale.setScalar(1 / 1.5); d.g.add(str); }
+    abuse.dyr.push(d); });
+  $('abuse').classList.add('vis'); gnister(sp.x, 2, sp.z, 0xff8ad8, 50);
+  melding(abuse.mytisk ? `🛡️ ADMIN ABUSE! En ${ARTER[MYTISK].ikon} ${ARTER[MYTISK].navn} spawnet i din server! Se etter den rosa lysstrålen!` : `🛡️ ADMIN ABUSE! Sjeldne Mixlinger er i verden. ${ARTER[MYTISK].navn} kom ikke i din server denne gangen.`, 5500);
+}
+function oppdaterAbuse(dt) {
+  if (abuse.t <= 0) return;
+  abuse.t -= dt; const igjen = abuse.dyr.filter(d => ville.includes(d) && d.art === MYTISK).length;
+  $('abuse').textContent = `🛡️ Admin abuse ${Math.floor(Math.max(0, abuse.t) / 60)}:${String(Math.floor(Math.max(0, abuse.t) % 60)).padStart(2, '0')} · ${!abuse.mytisk ? 'sjeldne er ute' : ARTER[MYTISK].ikon + (igjen ? ' er i verden!' : ' fanget!')}`;
+  if (abuse.t <= 0) { abuse.dyr.forEach(d => { if (ville.includes(d) && d.tilst !== 'fanget') { gnister(d.x, 1, d.z, 0xff8ad8, 12); scene.remove(d.g); d.bar.remove(); ville.splice(ville.indexOf(d), 1); } });
+    abuse.dyr = []; $('abuse').classList.remove('vis'); melding('🛡️ Admin abuse er over!', 2600); }
+}
+$('knappKode').addEventListener('click', apneKode);
+$('kodeOk').addEventListener('click', provKode);
+$('kodeLukk').addEventListener('click', lukkKode);
+$('kodeInn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') provKode(); if (e.key === 'Escape') lukkKode(); });
+$('kodeInn').addEventListener('keyup', e => e.stopPropagation());
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('kode').classList.contains('vis')) { e.preventDefault(); e.stopImmediatePropagation(); lukkKode(); } }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('reise').classList.contains('vis')) { e.preventDefault(); e.stopImmediatePropagation(); lukkReise(); } }, true);
 /* trykk rett på jordkloden */
 const peker = new THREE.Raycaster(), pv2 = new THREE.Vector2();
@@ -1214,7 +1274,7 @@ function sliten() {
 }
 
 function oppdater(dt) {
-  treff.tid = Math.max(0, (treff.tid || 0) - dt);
+  treff.tid = Math.max(0, (treff.tid || 0) - dt); oppdaterAbuse(dt);
   /* spilleren */
   let mx = 0, mz = 0;
   if (taster.KeyW || taster.ArrowUp) mz -= 1; if (taster.KeyS || taster.ArrowDown) mz += 1;
@@ -1436,5 +1496,5 @@ EVNNullstill({
   plasser: el => { $('startBtn').after(el); }, vis: () => !startet
 });
 /* Testkrok for automatiske tester (bare med ?test) */
-if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag, lagDyr, ARTER, scene, kamera, PASS, VERDEN, BOSS, HUS, apneKal, lukkKal, DAG_I_DAG, tell, hattSteder, HATTER, lagHatt, tegnHattvalg, apneReise, lukkReise, reisTil, STED, KLODE};
+if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag, lagDyr, ARTER, scene, kamera, PASS, VERDEN, BOSS, HUS, apneKal, lukkKal, DAG_I_DAG, tell, hattSteder, HATTER, lagHatt, tegnHattvalg, apneReise, lukkReise, reisTil, STED, KLODE, abuse, startAbuse, apneKode};
 })();
