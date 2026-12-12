@@ -164,3 +164,8 @@ Evens idé (som admin abuse på Roblox):
 - Admin abuse starter av seg selv én gang hver gang du spiller (etter 2–5 minutter). Admin (Even) kan også starte den med admin-koden under 🔑.
 - Ordet byttes i `ORD` (base64) i `spill.js`.
 - Ikke laget: «bare de tre første i verden får den». Det krever en delt server og venter på voksen beslutning.
+
+## Versjon 0.20.0 – EVN Koder-pølsevogna
+
+- Evens ønske: EVN Koder er en **pølsevogn** 🌭 du kan trille. Den har rød og hvit parasoll, en stor pølse med sennep, hjul, håndtak, kodehjul og et skilt.
+- Gå inn i vogna for å dytte den rundt. Trykk E (🌭) ved siden av den for å åpne kodehjulene.

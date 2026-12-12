@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.19.0';
+const VERSJON = window.PL_VERSJON || '0.20.0';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -1190,12 +1190,12 @@ function startAbuse() {
     const str = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 40, 10, 1, true), new THREE.MeshBasicMaterial({color: 0xffd23f, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide})); str.position.set(p.x, 20, p.z); scene.add(str);
     bokstaver.push({b, x: p.x, z: p.z, g: sp_, str}); });
   $('abuse').classList.add('vis'); gnister(sp.x, 2, sp.z, 0xff8ad8, 50);
-  melding(s.koder.includes(sjekksum(ORD)) ? '🛡️ ADMIN ABUSE! Sjeldne Mixlinger er ute i verden!' : `🛡️ ADMIN ABUSE! Bokstavene i det hemmelige ordet er gjemt. Se etter de gule lysstrålene, og ta dem med til EVN Koder i leiren! 🔐`, 6000);
+  melding(s.koder.includes(sjekksum(ORD)) ? '🛡️ ADMIN ABUSE! Sjeldne Mixlinger er ute i verden!' : `🛡️ ADMIN ABUSE! Bokstavene i det hemmelige ordet er gjemt. Se etter de gule lysstrålene, og ta dem med til EVN Koder-pølsevogna 🌭`, 6000);
 }
 function oppdaterAbuse(dt) {
   for (let i = bokstaver.length - 1; i >= 0; i--) { const B = bokstaver[i]; B.g.position.y = 1.4 + Math.sin(performance.now() / 300 + i) * 0.15;
     if (Math.hypot(sp.x - B.x, sp.z - B.z) < 1.8) { scene.remove(B.g, B.str); bokstaver.splice(i, 1); s.bokst += B.b; lagre(); gnister(B.x, 1.4, B.z, 0xffd23f, 24);
-      const m = manglerBokst().length; melding(m ? `🔤 Du fant bokstaven ${B.b}! ${m} igjen.` : `🔤 Du fant bokstaven ${B.b}! Du har alle! Gå til EVN Koder i leiren 🔐`, 3600); } }
+      const m = manglerBokst().length; melding(m ? `🔤 Du fant bokstaven ${B.b}! ${m} igjen.` : `🔤 Du fant bokstaven ${B.b}! Du har alle! Gå til EVN Koder-pølsevogna 🌭`, 3600); } }
   if (abuse.auto > 0 && startet && !pauset && !dialog) { abuse.auto -= dt; if (abuse.auto <= 0) startAbuse(); }
   if (abuse.t <= 0) return;
   abuse.t -= dt;
@@ -1205,18 +1205,50 @@ function oppdaterAbuse(dt) {
     abuse.dyr = []; $('abuse').classList.remove('vis'); melding('🛡️ Admin abuse er over! Bokstavene du fant, har du fortsatt.', 3200); }
 }
 /* EVN Koder: maskin i leiren med hjul du triller */
-const KODER = {x: 6.2, z: 5.2};
+/* EVN Koder er en pølsevogn du kan trille (Even 12.12). Gå inn i den for å dytte den. */
+const KODER = {x: 6.2, z: 5.2, g: null, hjul: []};
 (function () {
-  const g = new THREE.Group(); g.position.set(KODER.x, 0, KODER.z); g.rotation.y = -0.9; scene.add(g);
-  const kropp = boks(2.4, 1.6, 1.2, mat(0x3a4a6a)); kropp.position.y = 0.8; g.add(kropp);
-  const topp = boks(2.6, 0.25, 1.35, mat(0xffd23f)); topp.position.y = 1.7; g.add(topp);
-  for (let i = 0; i < 4; i++) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.4, 16), mat(0xf4f0e6)); h.rotation.z = Math.PI / 2; h.position.set(-0.75 + i * 0.5, 1.05, 0.62); g.add(h); }
-  const lys = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), mat(0xff5ab4, {emissive: 0x802050})); lys.position.y = 2.0; g.add(lys);
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  lagSkilt('🔐 EVN Koder', '#3a4a6a', KODER.x + 1.6, KODER.z + 1.4, -0.9, 2.6);
-  hindre.push({x: KODER.x, z: KODER.z, r: 1.4});
+  const g = new THREE.Group(); g.position.set(KODER.x, 0, KODER.z); g.rotation.y = -0.9; scene.add(g); KODER.g = g;
+  const rod = mat(0xd8321e), hvit = mat(0xf8f4ea), sølv = mat(0xb8bcc4), svart = mat(0x222222);
+  const kropp = boks(2.2, 1.0, 1.1, rod); kropp.position.y = 0.95; g.add(kropp);
+  const stripe = boks(2.22, 0.18, 1.12, hvit); stripe.position.y = 1.2; g.add(stripe);
+  const disk = boks(2.4, 0.1, 1.3, sølv); disk.position.y = 1.5; g.add(disk);
+  /* stor pølse på disken */
+  const pm = mat(0xb5562a), pøl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.3, 14), pm); pøl.rotation.z = Math.PI / 2; pøl.position.set(0, 1.85, 0); g.add(pøl);
+  [-1, 1].forEach(sd => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), pm); e.position.set(sd * 0.65, 1.85, 0); g.add(e); });
+  const brød = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.2, 14, 1, false, 0, Math.PI), mat(0xe8b86a)); brød.rotation.set(0, 0, Math.PI / 2); brød.position.set(0, 1.78, 0); g.add(brød);
+  const sennep = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.035, 6, 30, Math.PI * 6), mat(0xffd23f)); sennep.scale.set(1, 1, 1); for (let k = 0; k < 5; k++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), mat(0xffd23f)); d.position.set(-0.5 + k * 0.25, 2.07, (k % 2 ? 0.06 : -0.06)); g.add(d); }
+  /* parasoll */
+  const stang = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 8), sølv); stang.position.set(-0.8, 2.3, 0); g.add(stang);
+  for (let k = 0; k < 8; k++) { const bit = new THREE.Mesh(new THREE.ConeGeometry(1.25, 0.55, 8, 1, true, k / 8 * Math.PI * 2, Math.PI / 4), k % 2 ? hvit : rod); bit.material = bit.material.clone(); bit.material.side = THREE.DoubleSide; bit.position.set(-0.8, 3.25, 0); g.add(bit); }
+  /* hjul og håndtak */
+  [-1, 1].forEach(sd => { const h = new THREE.Group(); h.position.set(0.5, 0.42, sd * 0.62); g.add(h);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.08, 8, 20), svart); h.add(ring);
+    for (let k = 0; k < 3; k++) { const e = boks(0.7, 0.05, 0.05, sølv); e.rotation.z = k * Math.PI / 3; h.add(e); } KODER.hjul.push(h); });
+  const fot = boks(0.1, 0.45, 0.1, sølv); fot.position.set(-0.9, 0.22, 0); g.add(fot);
+  const hånd = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.2, 8), sølv); hånd.rotation.x = Math.PI / 2; hånd.position.set(-1.45, 1.25, 0); g.add(hånd);
+  [-1, 1].forEach(sd => { const a = boks(0.4, 0.05, 0.05, sølv); a.position.set(-1.25, 1.2, sd * 0.5); a.rotation.z = -0.3; g.add(a); });
+  /* kodehjul på siden og skilt foran */
+  for (let i = 0; i < 4; i++) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.25, 14), hvit); h.rotation.x = Math.PI / 2; h.position.set(-0.6 + i * 0.4, 0.75, 0.58); g.add(h); }
+  const c = document.createElement('canvas'); c.width = 320; c.height = 80; const k = c.getContext('2d'); k.fillStyle = '#ffd23f'; k.fillRect(0, 0, 320, 80); k.fillStyle = '#7a1a10'; k.font = 'bold 34px sans-serif'; k.textAlign = 'center'; k.fillText('🌭 EVN Koder', 160, 54);
+  const skilt = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.5), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(c)})); skilt.position.set(0, 2.75, 0.02); skilt.rotation.y = 0; g.add(skilt);
+  const skilt2 = skilt.clone(); skilt2.rotation.y = Math.PI; g.add(skilt2);
+  const ramme = boks(2.1, 0.56, 0.02, mat(0x7a1a10)); ramme.position.set(0, 2.75, 0); g.add(ramme);
+  [-1, 1].forEach(sd => { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), sølv); st.position.set(sd * 0.95, 2.2, 0); g.add(st); });
+  g.traverse(o => { if (o.isMesh && o !== skilt && o !== skilt2) o.castShadow = true; });
 })();
-const vedKoder = () => Math.hypot(sp.x - KODER.x, sp.z - KODER.z) < 3.2;
+/* trill vogna: spilleren dytter den når hen går inn i den */
+function trillVogn(dt) {
+  const dx = KODER.x - sp.x, dz = KODER.z - sp.z, a = Math.hypot(dx, dz), R = 1.7;
+  if (a >= R || a < 0.001) return;
+  let nx = sp.x + dx / a * R, nz = sp.z + dz / a * R; const r = Math.hypot(nx, nz);
+  if (r > VERDEN - 4) { nx *= (VERDEN - 4) / r; nz *= (VERDEN - 4) / r; }
+  if (hindre.some(o => Math.hypot(o.x - nx, o.z - nz) < o.r + 1.0)) { sp.x = KODER.x - dx / a * R; sp.z = KODER.z - dz / a * R; return; }
+  const flytt = Math.hypot(nx - KODER.x, nz - KODER.z); KODER.x = nx; KODER.z = nz;
+  const mål = Math.atan2(dx, dz) - Math.PI / 2; let d = mål - KODER.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); KODER.g.rotation.y += d * Math.min(1, dt * 6);
+  KODER.g.position.set(KODER.x, 0, KODER.z); KODER.hjul.forEach(h => { h.rotation.z -= flytt / 0.42; });
+}
+const vedKoder = () => Math.hypot(sp.x - KODER.x, sp.z - KODER.z) < 2.8;
 const hjul = [];
 function apneKoder() {
   if (!startet || pauset || dialog) return;
@@ -1325,7 +1357,7 @@ function sliten() {
 }
 
 function oppdater(dt) {
-  treff.tid = Math.max(0, (treff.tid || 0) - dt); oppdaterAbuse(dt);
+  treff.tid = Math.max(0, (treff.tid || 0) - dt); oppdaterAbuse(dt); trillVogn(dt);
   /* spilleren */
   let mx = 0, mz = 0;
   if (taster.KeyW || taster.ArrowUp) mz -= 1; if (taster.KeyS || taster.ArrowDown) mz += 1;
@@ -1453,7 +1485,7 @@ function oppdater(dt) {
 
   const svak = nærSvak(), reis = !svak && vedKlode(), pass = !svak && !reis && vedPass(), hus = !svak && !reis && !pass && vedHus(), kod = !svak && !reis && !pass && !hus && vedKoder(), hk = svak ? 'fang' : reis ? 'reis' : pass ? 'pass' : hus ? 'hus' : kod ? 'koder' : '';
   const kn = $('knappHandling'); kn.hidden = !hk;
-  if (hk && kn.dataset.m !== hk) { kn.dataset.m = hk; kn.innerHTML = '<kbd>E</kbd>' + (hk === 'fang' ? '🎯' : hk === 'reis' ? '🌍' : hk === 'hus' ? '🍪' : hk === 'koder' ? '🔐' : STED.passTil === 'skog' ? '🌲' : '⛏️'); kn.setAttribute('aria-label', hk === 'fang' ? 'Fang' : hk === 'reis' ? 'Reis videre' : hk === 'hus' ? 'Pepperkakehuset' : hk === 'koder' ? 'EVN Koder' : 'Gruva'); }
+  if (hk && kn.dataset.m !== hk) { kn.dataset.m = hk; kn.innerHTML = '<kbd>E</kbd>' + (hk === 'fang' ? '🎯' : hk === 'reis' ? '🌍' : hk === 'hus' ? '🍪' : hk === 'koder' ? '🌭' : STED.passTil === 'skog' ? '🌲' : '⛏️'); kn.setAttribute('aria-label', hk === 'fang' ? 'Fang' : hk === 'reis' ? 'Reis videre' : hk === 'hus' ? 'Pepperkakehuset' : hk === 'koder' ? 'EVN Koder' : 'Gruva'); }
   $('hint').textContent = svak ? (TOUCH ? `Trykk 🎯 for å fange ${svak.a.navn}` : `Trykk E for å fange ${svak.a.navn}`) : reis ? (TOUCH ? 'Trykk 🌍 for å reise videre' : 'Trykk E for å reise videre') : pass ? (STED.passTil === 'skog' ? 'Trykk ' + (TOUCH ? '🌲' : 'E') + ' for å gå ut av gruva' : s.gruveApen ? 'Trykk ' + (TOUCH ? '⛏️' : 'E') + ' for å gå inn i gruva' : 'Trykk ' + (TOUCH ? '⛏️' : 'E') + ' ved steinraset') : hus ? 'Trykk ' + (TOUCH ? '🍪' : 'E') + ' for å gå inn i pepperkakehuset' : '';
   if (snøfall.p) { const a = snøfall.p.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * 2.2; if (y < 0) y += 20; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(y + i) * dt * 0.3); } a.needsUpdate = true; snøfall.p.position.set(sp.x, 0, sp.z); }
   klode.rotation.y += dt * 0.6; klode.userData.glod.material.opacity = 0.3 + Math.abs(Math.sin(performance.now() / 500)) * 0.4;
@@ -1536,7 +1568,7 @@ window.__evnP = EVNPause({
       ikon('🏕️', 0, 0); ikon('🌍', KLODE.x, KLODE.z, 18); if (BOSS) ikon('🌋', BOSS.x, BOSS.z, 26); ikon('⛰️', 0, -VERDEN - 6);
       eggSteder.forEach(e => ikon('🥚', e.x, e.z, 16));
       ville.forEach(d => ikon(d.a.ikon, d.x, d.z, 14));
-      hattSteder.forEach(H => ikon('🎩', H.x, H.z, 16)); bokstaver.forEach(B => ikon('🔤', B.x, B.z, 18)); ikon('🔐', KODER.x, KODER.z, 16);
+      hattSteder.forEach(H => ikon('🎩', H.x, H.z, 16)); bokstaver.forEach(B => ikon('🔤', B.x, B.z, 18)); ikon('🌭', KODER.x, KODER.z, 16);
       c.fillStyle = '#ffd23f'; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); c.arc(px(sp.x), pz(sp.z), 8 * f, 0, 7); c.fill(); c.stroke();
     }
   }

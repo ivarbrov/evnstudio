@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- EVN-SIKKERHET slutt -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mixlinger 0.19.0 – EVN Studio</title>
+<title>Mixlinger 0.20.0 – EVN Studio</title>
 <link rel="stylesheet" href="../../fonter/fonter.css">
 <link rel="icon" href="../../favicon.png">
 <style>
@@ -118,7 +118,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
     </div>
     <button class="stor evn-start" id="startBtn" type="button">▶ Start</button>
     <a class="evn-tilbake" id="evnTilbake" href="../../" hidden>← Tilbake til EVN Studio</a>
-    <div class="evn-ver" id="versjon">Versjon 0.19.0 · prototype</div>
+    <div class="evn-ver" id="versjon">Versjon 0.20.0 · prototype</div>
   </div>
 </div>
 
@@ -151,7 +151,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
 </div>
 <div class="lag" id="koder" role="dialog" aria-modal="true" aria-labelledby="koderTittel">
   <div class="kort">
-    <h1 id="koderTittel" style="font-size:32px">🔐 EVN Koder</h1>
+    <h1 id="koderTittel" style="font-size:32px">🌭 EVN Koder</h1>
     <p class="styring" id="koderInfo" style="margin:4px 0"></p>
     <div id="koderHjul" class="koderhjul"></div>
     <p id="koderSvar" style="min-height:28px;font-size:20px;font-weight:800;text-align:center;margin:8px 0"></p>
@@ -186,7 +186,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
   </div>
 </div>
 <script>
-window.PL_VERSJON = '0.19.0';
+window.PL_VERSJON = '0.20.0';
 window.addEventListener('error', function (e) { if (e && e.filename && e.filename.indexOf('statistikk') !== -1) return; var f = document.getElementById('feil'); if (f) f.classList.add('vis'); });
 window.PL_INGEN_WEBGL = (function () { try { var c = document.createElement('canvas'); return !(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return true; } })();
 if (window.PL_INGEN_WEBGL) { var b = document.getElementById('startBtn'), p = document.createElement('p'); b.hidden = true; p.style.cssText = 'font-size:18px;font-weight:800;color:#b23a1f;margin:8px 0';
