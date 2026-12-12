@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.16.0';
+const VERSJON = window.PL_VERSJON || '0.16.1';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -135,8 +135,8 @@ const STEDER = {
     mengde: {busk: 0, stein: 700, sopp: 0, bregne: 0, gress: 0}, fjell: [0x3a3634, 0x5a5450, 0x2a2624], snogrense: 9, lys: 0.55, krystaller: true, takenFog: [14, 52],
     ville: ['krystallmus', 'krystallmus', 'krystallmus', 'gnistmus', 'lynekorn', 'glodrev'], passTil: 'skog'},
   /* 0.16 (Even 12.12: «lage en japan verden me oni og sån») – kirsebærtrær, røde porter, pagode og steinlykter */
-  japan: {navn: 'Japan', ikon: '⛩️', apen: true, himmel: 0xd9c4cc, bakke: ['#4f8a3a', 90], gran: 0.18, palme: 0, lov: [0xe2709f, 0xffdcea], frø: 8080, antall: 1700,
-    mengde: {busk: 420, stein: 320, sopp: 0, bregne: 300, gress: 2800}, snogrense: 0.5, japan: true,
+  japan: {navn: 'Japan', ikon: '⛩️', apen: true, himmel: 0xf2d6e2, bakke: ['#f0a8c8', 330, 72, 70], gran: 0, palme: 0, lov: [0xff78b0, 0xffe4f0], frø: 8080, antall: 1700,
+    mengde: {busk: 260, stein: 300, sopp: 0, bregne: 0, gress: 0}, buskF: [0xd8588e, 0xffb8d6], fjell: [0x8a7a86, 0xb8a6b4, 0xd890b4], snogrense: 0.5, japan: true,
     ville: ['hioni', 'hioni', 'hioni', 'korioni', 'korioni', 'korioni', 'kaminarioni']},
   orken: {navn: 'Ørkenen', ikon: '🏜️', apen: false},
   vulkan: {navn: 'Vulkanen', ikon: '🌋', apen: false}

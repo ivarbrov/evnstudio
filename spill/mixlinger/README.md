@@ -131,3 +131,7 @@ Even ønsket oni-figurer i japansk stil (egne design), ikke bare fra egg, og en 
 - Oni-utseende: vill manke, horn, hoggtenner, tigerstripet lendeklede og pigget kølle.
 - **Hi-oni** 👹 (ild, 🌟 supersjelden), **Kōri-oni** 👹 (is, 🌟 supersjelden), **Kaminari-oni** 👹 (lyn, 👑 legendarisk).
 - Nytt sted **Japan** ⛩️ på jordkloden: kirsebærtrær, røde torii-porter, steinlykter, pagode og kirsebærblader som daler. Bare oni-er lever vilt der. Oni-er kan også komme fra egg.
+
+## Versjon 0.16.1 – Rosa Japan
+
+- Evens ønske: bakken i Japan er rosa, og det finnes bare kirsebærtrær der (ingen grantrær, gress eller bregner). Buskene og fjellfoten er også rosa.
