@@ -192,3 +192,13 @@ Evens eventyr (egen historie):
 - Når alle 21 er funnet, kommer han tilbake som **Mega-kongen** (nivå 45, 1600 liv, rustning). Slå ham til han vakler 💫, og **dytt ham ut i vannet** 🌊.
 - Vrien: han lever fortsatt, og en **port** åpner seg bak tronen. Bak porten er de nest beste Mixlingene, og Demonverdenen under havet har de beste. Det kommer i neste del. Du får kongekrona 👑 som hatt.
 - Lagring: `s.konge = {fase, biter}`.
+
+## Versjon 0.23.0 – Eventyret, del 2: Bak porten, Demonverdenen, landsbyen, vulkanen og ørkenen
+
+- **Bak porten** 🚪: når Mega-kongen er dyttet i vannet, fører porten bak tronen hit. Lilla, magisk land med gylne søyler. Her bor de **nest beste** Mixlingene (ville, nivå +8): Solfønix, Stormdrage, Krystalløve, Gulltiger, Tornekjempe og Bølgekonge (alle 🌟, kommer ikke fra egg).
+- **Det dype havet** 🌊 bak porten: stå ved virvelen og trykk E for å dykke ned.
+- **Demonverdenen** 😈 langt under havet: mørk, røde lavasprekker, koraller, demonporter og bobler som stiger. De **aller beste** Mixlingene, og de er ekstra sterke her (nivå +20): Avgrunnshai, Demondrage, Flammedemon, Skyggekraken og Magmaulv (alle 👑, kommer ikke fra egg).
+- **Mixling-landsbyen** 🏘️: hus rundt et stort tre, stier, og en kirke på en bakke. Mixlingene som ikke er med deg på tur, bor og rusler her. Ingen ville Mixlinger.
+- **Vulkanen** 🌋: stor vulkan med røyk, lavasjøer og gløder. Nye: Askebjørn, Glødgris, Lavadrage (⭐) og Ildflaggermus.
+- **Ørkenen** 🏜️: sanddyner, kaktuser, pyramider og en oase. Nye: Sandhai, Kaktusbjørn, Ørkenrev, Solkatt (⭐) og Sandhare.
+- Lagring: `s.demonApen`. Bak porten åpnes av `s.konge.fase >= 3`.
