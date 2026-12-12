@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.20.0';
+const VERSJON = window.PL_VERSJON || '0.20.1';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -1205,7 +1205,7 @@ function oppdaterAbuse(dt) {
     abuse.dyr = []; $('abuse').classList.remove('vis'); melding('🛡️ Admin abuse er over! Bokstavene du fant, har du fortsatt.', 3200); }
 }
 /* EVN Koder: maskin i leiren med hjul du triller */
-/* EVN Koder er en pølsevogn du kan trille (Even 12.12). Gå inn i den for å dytte den. */
+/* EVN Koder er en pølsevogn (Even 12.12). Den står fast (stuck) i leiren. */
 const KODER = {x: 6.2, z: 5.2, g: null, hjul: []};
 (function () {
   const g = new THREE.Group(); g.position.set(KODER.x, 0, KODER.z); g.rotation.y = -0.9; scene.add(g); KODER.g = g;
@@ -1236,18 +1236,8 @@ const KODER = {x: 6.2, z: 5.2, g: null, hjul: []};
   const ramme = boks(2.1, 0.56, 0.02, mat(0x7a1a10)); ramme.position.set(0, 2.75, 0); g.add(ramme);
   [-1, 1].forEach(sd => { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), sølv); st.position.set(sd * 0.95, 2.2, 0); g.add(st); });
   g.traverse(o => { if (o.isMesh && o !== skilt && o !== skilt2) o.castShadow = true; });
+  hindre.push({x: KODER.x, z: KODER.z, r: 1.4});
 })();
-/* trill vogna: spilleren dytter den når hen går inn i den */
-function trillVogn(dt) {
-  const dx = KODER.x - sp.x, dz = KODER.z - sp.z, a = Math.hypot(dx, dz), R = 1.7;
-  if (a >= R || a < 0.001) return;
-  let nx = sp.x + dx / a * R, nz = sp.z + dz / a * R; const r = Math.hypot(nx, nz);
-  if (r > VERDEN - 4) { nx *= (VERDEN - 4) / r; nz *= (VERDEN - 4) / r; }
-  if (hindre.some(o => Math.hypot(o.x - nx, o.z - nz) < o.r + 1.0)) { sp.x = KODER.x - dx / a * R; sp.z = KODER.z - dz / a * R; return; }
-  const flytt = Math.hypot(nx - KODER.x, nz - KODER.z); KODER.x = nx; KODER.z = nz;
-  const mål = Math.atan2(dx, dz) - Math.PI / 2; let d = mål - KODER.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); KODER.g.rotation.y += d * Math.min(1, dt * 6);
-  KODER.g.position.set(KODER.x, 0, KODER.z); KODER.hjul.forEach(h => { h.rotation.z -= flytt / 0.42; });
-}
 const vedKoder = () => Math.hypot(sp.x - KODER.x, sp.z - KODER.z) < 2.8;
 const hjul = [];
 function apneKoder() {
@@ -1357,7 +1347,7 @@ function sliten() {
 }
 
 function oppdater(dt) {
-  treff.tid = Math.max(0, (treff.tid || 0) - dt); oppdaterAbuse(dt); trillVogn(dt);
+  treff.tid = Math.max(0, (treff.tid || 0) - dt); oppdaterAbuse(dt);
   /* spilleren */
   let mx = 0, mz = 0;
   if (taster.KeyW || taster.ArrowUp) mz -= 1; if (taster.KeyS || taster.ArrowDown) mz += 1;

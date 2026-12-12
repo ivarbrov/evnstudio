@@ -169,3 +169,7 @@ Evens idé (som admin abuse på Roblox):
 
 - Evens ønske: EVN Koder er en **pølsevogn** 🌭 du kan trille. Den har rød og hvit parasoll, en stor pølse med sennep, hjul, håndtak, kodehjul og et skilt.
 - Gå inn i vogna for å dytte den rundt. Trykk E (🌭) ved siden av den for å åpne kodehjulene.
+
+## Versjon 0.20.1 – Pølsevogna står fast
+
+- Evens ønske: EVN Koder-pølsevogna står fast (stuck) i leiren og kan ikke trilles.
