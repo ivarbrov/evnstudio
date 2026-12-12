@@ -1,5 +1,5 @@
 /* Snik og Stjel – spillreglene uten grafikk. Tid er alltid Date.now()-millisekunder, så egg klekkes også mens spillet er lukket.
-   Lagring: {v:1, seq, mynter, sko, plasser:[null | {egg, biom, lagt} | {dyr, biom, fra}], stat:{stjalet, klekket, tatt}} */
+   Lagring: {v:1, seq, mynter, fart, molle, plasser:[null | {egg, biom, lagt} | {dyr, biom, fra}], stat:{stjalet, klekket, tatt}} */
 (function (rot) {
   'use strict';
   var D = (typeof require === 'function' && typeof module !== 'undefined') ? require('./data.js') : rot.SS_D;
@@ -7,7 +7,7 @@
 
   function ny() {
     var p = []; for (var i = 0; i < D.plasserStart; i++) p.push(null);
-    return { v: 1, seq: 0, mynter: 0, sko: 1, plasser: p, stat: { stjalet: 0, klekket: 0, tatt: 0 } };
+    return { v: 1, seq: 0, mynter: 0, fart: 0, molle: 1, plasser: p, stat: { stjalet: 0, klekket: 0, tatt: 0 } };
   }
 
   function heltall(x, min, maks, std) { x = Math.floor(Number(x)); return isFinite(x) ? Math.max(min, Math.min(maks, x)) : std; }
@@ -21,7 +21,9 @@
       var s = ny();
       s.seq = heltall(o.seq, 0, 1e12, 0);
       s.mynter = heltall(o.mynter, 0, MAKS_MYNTER, 0);
-      s.sko = heltall(o.sko, 1, D.sko.length, 1);
+      if (o.fart !== undefined) s.fart = Math.max(0, Math.min(D.fart.maks, Number(o.fart) || 0));
+      else if (o.sko !== undefined) s.fart = (heltall(o.sko, 1, 5, 1) - 1) * 10;   // 0.1.x hadde sko i stedet for fart
+      s.molle = heltall(o.molle, 1, D.molle.length, 1);
       var antall = heltall(o.plasser.length, D.plasserStart, D.plasserMaks, D.plasserStart);
       s.plasser = [];
       for (var i = 0; i < antall; i++) {
@@ -41,8 +43,11 @@
     return 'vanlig';
   }
 
-  function fart(s, baerer) { return D.sko[s.sko - 1].fart * (baerer ? D.egg[baerer].tyngde : 1); }
-  function kanBiom(s, b) { var B = D.biomer[b]; return !!(B && B.spillbar && s.sko >= (B.krevSko || 1)); }
+  function fart(s, baerer) { return (D.fart.basis + s.fart * D.fart.perPoeng) * (baerer ? D.egg[baerer].tyngde : 1); }
+  function fartPoeng(s) { return Math.floor(s.fart + 1e-6); }
+  function kanBiom(s, b) { var B = D.biomer[b]; return !!(B && B.spillbar && fartPoeng(s) >= (B.krevFart || 0)); }
+  // Trening på tredemølla: dt sekunder løping. Gir hvor mange hele poeng som kom til
+  function tren(s, dt) { var for0 = fartPoeng(s); s.fart = Math.min(D.fart.maks, s.fart + D.molle[s.molle - 1].tren * Math.max(0, Math.min(1, dt))); return fartPoeng(s) - for0; }
   function inntekt(p) { return p && p.dyr ? D.egg[p.dyr].inntekt * (D.biomer[p.biom].gange || 1) : 0; }
   function klekkTid(p) { return D.egg[p.egg].klekk * 1000; }
 
@@ -80,8 +85,8 @@
     return m;
   }
 
-  function skoPris(s) { return s.sko < D.sko.length ? D.sko[s.sko].pris : null; }
-  function kjopSko(s) { var p = skoPris(s); if (p === null || s.mynter < p) return false; s.mynter -= p; s.sko++; return true; }
+  function mollePris(s) { return s.molle < D.molle.length ? D.molle[s.molle].pris : null; }
+  function kjopMolle(s) { var p = mollePris(s); if (p === null || s.mynter < p) return false; s.mynter -= p; s.molle++; return true; }
   function plassPris(s) { var k = (s.plasser.length - D.plasserStart) / 2; return s.plasser.length < D.plasserMaks ? D.plasserPris[k] : null; }
   function kjopPlasser(s) { var p = plassPris(s); if (p === null || s.mynter < p) return false; s.mynter -= p; s.plasser.push(null, null); return true; }
   function salgsPris(p) { return Math.round(inntekt(p) * D.salgFaktor); }
@@ -94,8 +99,8 @@
   }
   function inntektTotal(s) { return s.plasser.reduce(function (a, p) { return a + inntekt(p); }, 0); }
 
-  var L = { ny: ny, les: les, rullEgg: rullEgg, fart: fart, kanBiom: kanBiom, inntekt: inntekt, leggEgg: leggEgg, klekk: klekk, igjen: igjen,
-    samlet: samlet, samle: samle, skoPris: skoPris, kjopSko: kjopSko, plassPris: plassPris, kjopPlasser: kjopPlasser, salgsPris: salgsPris,
+  var L = { ny: ny, les: les, rullEgg: rullEgg, fart: fart, fartPoeng: fartPoeng, tren: tren, kanBiom: kanBiom, inntekt: inntekt, leggEgg: leggEgg, klekk: klekk, igjen: igjen,
+    samlet: samlet, samle: samle, mollePris: mollePris, kjopMolle: kjopMolle, plassPris: plassPris, kjopPlasser: kjopPlasser, salgsPris: salgsPris,
     selg: selg, inntektTotal: inntektTotal, D: D };
   if (typeof module !== 'undefined' && module.exports) module.exports = L; else rot.SS_L = L;
 })(this);

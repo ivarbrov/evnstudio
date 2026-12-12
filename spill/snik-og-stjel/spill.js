@@ -1,4 +1,4 @@
-/* Snik og Stjel 0.1.1 – Evens spill (12.12.2026). Robot stjeler egg fra mamma-dyr, løper hjem til basen, eggene klekkes og dyrene gir mynter.
+/* Snik og Stjel 0.2.0 – Evens spill (12.12.2026). Robot stjeler egg fra mamma-dyr, løper hjem til basen, eggene klekkes og dyrene gir mynter.
    Verden: basen ved z=0, biomene ligger etter hverandre mot nord (minus z). Bare biom 1 og 2 er spillbare i denne versjonen. */
 'use strict';
 const D = window.SS_D, L = window.SS_L, $ = id => document.getElementById(id);
@@ -18,13 +18,15 @@ const s = forste.s;
 function lagre() { try { s.seq++; localStorage.setItem(LAGRING, JSON.stringify(s)); } catch (e) {} }
 
 /* ======================= Verden ======================= */
-const BASE_GRENSE = -8;              // nord for denne linja er du utenfor basen
-const BIOM_START = -12, BIOM_L = 34;
+const BASE_GRENSE = -13;              // nord for denne linja er du utenfor basen
+const BIOM_START = -17, BIOM_L = 34;
 const biomStart = i => BIOM_START - i * BIOM_L;            // sørkant av biom i
 const portZ = i => biomStart(i);                           // porten inn til biom i (i ≥ 1)
-const BREDDE = 14;
+const BREDDE = 16;
+const HAGE_Z = -1, HAGE_R = 15;   // Even 12.12: større hage
+const MOLLE = { x: 6, z: 4.5 };   // tredemølla
 const REIR_POS = [[-8, -7], [7, -10], [-3.5, -15.5], [9, -19.5], [-8.5, -24], [3.5, -27.5]];
-const PLASS_POS = []; for (let r = 0; r < 2; r++) for (let k = 0; k < 6; k++) PLASS_POS.push([-7.5 + k * 3, -1.4 - r * 3.3]);   // foran roboten når den står i basen
+const PLASS_POS = []; for (let r = 0; r < 3; r++) for (let k = 0; k < 8; k++) PLASS_POS.push([-10.5 + k * 3, -2.5 - r * 3.3]);   // tre rader à 8 foran roboten
 
 let renderer;
 try {
@@ -73,27 +75,60 @@ for (let i = 0; i < 2; i++) { const b = D.biomer[i], f = mesh(new THREE.PlaneGeo
 // Basen
 {
   // Even 12.12: basen er en hage. Gress, hekk og et lite stakittgjerde rundt
-  const plattform = mesh(new THREE.CylinderGeometry(11.5, 12, 0.3, 40), mat('#a8e07c'), 0, 0.15, 2); scene.add(plattform);
-  const kant = mesh(new THREE.TorusGeometry(11.6, 0.22, 6, 48), mat('#b07a43'), 0, 0.3, 2); kant.rotation.x = Math.PI / 2; scene.add(kant);
+  const plattform = mesh(new THREE.CylinderGeometry(HAGE_R, HAGE_R + 0.5, 0.3, 56), mat('#a8e07c'), 0, 0.15, HAGE_Z); scene.add(plattform);
+  const kant = mesh(new THREE.TorusGeometry(HAGE_R + 0.1, 0.22, 6, 64), mat('#b07a43'), 0, 0.3, HAGE_Z); kant.rotation.x = Math.PI / 2; scene.add(kant);
   const stolpe = new THREE.BoxGeometry(0.22, 0.9, 0.12), busk = new THREE.SphereGeometry(0.7, 10, 7), blomst = new THREE.SphereGeometry(0.16, 8, 6);
-  for (let a = 0; a < 64; a++) { const v = a / 64 * Math.PI * 2, x = Math.sin(v) * 11.75, z = 2 + Math.cos(v) * 11.75; if (z < -7.5 && Math.abs(x) < 2.6) continue;   // åpning mot stien
+  for (let a = 0; a < 84; a++) { const v = a / 84 * Math.PI * 2, x = Math.sin(v) * (HAGE_R + 0.25), z = HAGE_Z + Math.cos(v) * (HAGE_R + 0.25); if (z < HAGE_Z - 10 && Math.abs(x) < 2.6) continue;   // åpning mot stien
     const o = mesh(stolpe, mat('#fff6e6'), x, 0.6, z); o.rotation.y = v; scene.add(o); }
-  for (const [x, z] of [[-9.5, 7], [9.5, 7], [-6, 10], [6, 10], [-10.5, -3], [10.5, -3]]) { const b = mesh(busk, mat('#4f9e3f'), x, 0.65, z, true); b.scale.set(1.2, 0.9, 1.2); scene.add(b);
+  for (const [x, z] of [[-6, 11], [6, 11], [-13, 1.5], [13.2, 0.5], [-5, 8.5], [4.5, 9.5]]) { const b = mesh(busk, mat('#4f9e3f'), x, 0.65, z, true); b.scale.set(1.2, 0.9, 1.2); scene.add(b);
     for (let k = 0; k < 3; k++) scene.add(mesh(blomst, mat(['#ff7eb6', '#ffd23f', '#ffffff'][k]), x + Math.cos(k * 2.1) * 0.75, 1.05, z + Math.sin(k * 2.1) * 0.75)); }
-  const skilt = tekstSprite('🏠 Basen din', '#4b2e83'); skilt.scale.set(4.4, 1.1, 1); skilt.position.set(9.5, 2.2, -8.5); scene.add(skilt);
+  const skilt = tekstSprite('🌷 Hagen din', '#4b2e83'); skilt.scale.set(4.4, 1.1, 1); skilt.position.set(11.5, 2.2, -13.5); scene.add(skilt);
   // Butikkbod
-  const bod = new THREE.Group(); bod.position.set(-11.6, 0, 1.5);
+  const bod = new THREE.Group(); bod.position.set(-6.5, 0, 4.5);
   bod.add(mesh(new THREE.BoxGeometry(3, 1.1, 1.4), mat('#b8743a'), 0, 0.85, 0, true));
   [-1.3, 1.3].forEach(x => bod.add(mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.6), mat('#7a4a22'), x, 1.3, 0)));
   const tak = mesh(new THREE.BoxGeometry(3.4, 0.2, 1.9), mat('#e85d75'), 0, 2.6, 0, true); tak.rotation.x = -0.15; bod.add(tak);
   const bs = tekstSprite('🛒 Butikk'); bs.scale.set(3.2, 0.8, 1); bs.position.set(0, 3.3, 0); bod.add(bs);
   scene.add(bod);
 }
+// Tredemølla (Even 12.12): løp oppover på den for å få fart ⚡
+const molle = { g: new THREE.Group(), striper: [], skilt: null, niva: 0 };
+{
+  const g = molle.g; g.position.set(MOLLE.x, 0.3, MOLLE.z);
+  g.add(mesh(new THREE.BoxGeometry(2.1, 0.35, 3.8), mat('#5b6270'), 0, 0.17, 0, true));
+  g.add(mesh(new THREE.BoxGeometry(1.6, 0.06, 3.4), mat('#25252d'), 0, 0.37, 0));
+  const stripe = new THREE.BoxGeometry(1.5, 0.02, 0.12);
+  for (let i = 0; i < 8; i++) { const st = mesh(stripe, mat('#6c6c78'), 0, 0.41, -1.6 + i * 0.43); g.add(st); molle.striper.push(st); }
+  for (const x of [-0.9, 0.9]) g.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.5, 8), mat('#9aa3b5'), x, 1.1, -1.8, true));
+  g.add(mesh(new THREE.BoxGeometry(1.9, 0.1, 0.12), mat('#9aa3b5'), 0, 1.8, -1.8));
+  g.add(mesh(new THREE.BoxGeometry(0.9, 0.45, 0.1), mat('#1d3b5c', { emissive: C('#3ad4ff'), emissiveIntensity: 0.5 }), 0, 2.05, -1.85));
+  scene.add(g);
+}
+function oppdaterMolle() {
+  if (molle.niva === s.molle) return; molle.niva = s.molle;
+  if (molle.skilt) molle.g.remove(molle.skilt);
+  molle.skilt = tekstSprite(`🏃 Tredemølle nivå ${s.molle}`); molle.skilt.scale.set(4.6, 1.15, 1); molle.skilt.position.set(0, 3.2, -1.8); molle.g.add(molle.skilt);
+}
+const paMolle = () => Math.abs(robotPos.x - MOLLE.x) < 1.1 && Math.abs(robotPos.z - MOLLE.z) < 1.9;
+let molleT = 0;
+function trenPaMolle(dt, v) {
+  robotPos.x += (MOLLE.x - robotPos.x) * Math.min(1, dt * 10);
+  retning = snuMot(retning, Math.PI, dt * 12); spill('Running');
+  molleT += dt;
+  if (!REDUSERT) molle.striper.forEach(st => { st.position.z += dt * 4; if (st.position.z > 1.7) st.position.z -= 3.44; });
+  const for0 = L.fartPoeng(s), nye = L.tren(s, dt);
+  if (nye > 0) {
+    flyt('+' + nye + ' ⚡', new THREE.Vector3(robotPos.x, 2.6, robotPos.z)); oppdaterHud();
+    const apnet = D.biomer.findIndex((B, i) => i > 0 && B.spillbar && for0 < B.krevFart && L.fartPoeng(s) >= B.krevFart);
+    if (apnet > 0) { oppdaterPorter(); lagre(); melding(`🎉 Du har ⚡ ${D.biomer[apnet].krevFart} fart! ${D.biomer[apnet].navn} er åpen! ${D.biomer[apnet].emoji}`, 4000); }
+  }
+}
+
 // Pynt: trær langs kanten, sopp og steiner i biomene
 const pseudo = (() => { let x = 7; return () => (x = (x * 16807) % 2147483647) / 2147483647; })();
 {
   const stamme = new THREE.CylinderGeometry(0.25, 0.35, 1.6, 6), krone = new THREE.ConeGeometry(1.6, 3.4, 7);
-  for (let z = 14; z > biomStart(2) - 10; z -= 4.5) for (const side of [-1, 1]) {
+  for (let z = 18; z > biomStart(2) - 10; z -= 4.5) for (const side of [-1, 1]) {
     const x = side * (BREDDE + 2 + pseudo() * 5), t = new THREE.Group(); t.position.set(x, 0, z + pseudo() * 2);
     t.add(mesh(stamme, mat('#7a4f2a'), 0, 0.8, 0, true)); t.add(mesh(krone, mat(pseudo() < 0.5 ? '#3f8f3a' : '#4fa645'), 0, 3, 0, true));
     const sk = 0.8 + pseudo() * 0.6; t.scale.setScalar(sk); scene.add(t);
@@ -192,7 +227,7 @@ for (let i = 1; i <= 2; i++) {
 function oppdaterPorter() {
   porter.forEach(p => {
     const B = D.biomer[p.i], apen = L.kanBiom(s, p.i);
-    const tekst = apen ? `${B.emoji} ${B.navn}` : B.spillbar ? `🔒 ${B.emoji} Trenger 🥾 nivå ${B.krevSko}` : `${B.emoji} ${B.navn}: kommer snart!`;
+    const tekst = apen ? `${B.emoji} ${B.navn}` : B.spillbar ? `🔒 ${B.emoji} Trenger ⚡ ${B.krevFart} fart` : `${B.emoji} ${B.navn}: kommer snart!`;
     p.vegg.visible = !apen;
     if (tekst !== p.tekst) { if (p.skilt) p.g.remove(p.skilt); p.skilt = tekstSprite(tekst); p.skilt.scale.set(9, 2.25, 1); p.skilt.position.set(0, 4.6, 0); p.g.add(p.skilt); p.tekst = tekst; }
   });
@@ -231,7 +266,7 @@ function etikettTekst(p, naa) {
 
 /* ======================= Roboten ======================= */
 let robot = null, mixer = null, klipp = {}, aktivKlipp = null, hatt = null;
-const robotPos = new THREE.Vector3(0, 0, 3);
+const robotPos = new THREE.Vector3(0, 0, 5);
 let retning = Math.PI, baerer = null, baererMesh = null, svimmel = 0;
 function spill(navn) {
   const k = klipp[navn]; if (!k || !mixer) return;
@@ -298,7 +333,7 @@ function flyt(tekst, pos3) {
   document.body.appendChild(e); setTimeout(() => e.remove(), 1300);
 }
 function oppdaterHud() {
-  $('mynter').textContent = s.mynter.toLocaleString('nb-NO'); $('skoNivaa').textContent = s.sko;
+  $('mynter').textContent = s.mynter.toLocaleString('nb-NO'); $('fartPoeng').textContent = L.fartPoeng(s);
   $('baererPille').hidden = !baerer; if (baerer) $('baerer').textContent = D.egg[baerer.type].navn + ' egg';
 }
 
@@ -321,11 +356,12 @@ function rad(html, knapp, pris, fn, klasse) {
 }
 function visButikk() {
   const v = $('butikkVarer'), d = $('butikkDyr'); v.innerHTML = ''; d.innerHTML = '';
-  const naa = Date.now(), sp = L.skoPris(s), pp = L.plassPris(s);
+  const naa = Date.now(), mp = L.mollePris(s), pp = L.plassPris(s);
   v.appendChild(rad(`<b>🪙 ${s.mynter.toLocaleString('nb-NO')} mynter</b><br>Dyrene dine gir ${L.inntektTotal(s)} mynter i sekundet.`));
-  if (sp !== null) v.appendChild(rad(`<b>🥾 Raskere sko, nivå ${s.sko + 1}</b><br>Fart ${D.sko[s.sko].fart} i stedet for ${D.sko[s.sko - 1].fart}${s.sko + 1 === D.biomer[1].krevSko ? '. Åpner Skilpaddebiomen! 🐢' : ''}`, `🪙 ${sp}`, sp, () => { if (L.kjopSko(s)) { lagre(); oppdaterPorter(); melding(`🥾 Nye sko! Nå løper du fortere.${L.kanBiom(s, 1) && s.sko === D.biomer[1].krevSko ? ' Skilpaddebiomen er åpen! 🐢' : ''}`); oppdaterHud(); visButikk(); } }));
-  else v.appendChild(rad('<b>🥾 Du har de raskeste skoene!</b>'));
-  if (pp !== null) v.appendChild(rad(`<b>🏠 2 plasser til i basen</b><br>Nå har du ${s.plasser.length} plasser.`, `🪙 ${pp}`, pp, () => { if (L.kjopPlasser(s)) { lagre(); synkPlasser(); oppdaterHud(); visButikk(); } }));
+  if (mp !== null) v.appendChild(rad(`<b>🏃 Tredemølle nivå ${s.molle + 1}</b><br>Gir ${D.molle[s.molle].tren.toLocaleString('nb-NO')} ⚡ i sekundet i stedet for ${D.molle[s.molle - 1].tren.toLocaleString('nb-NO')} når du løper på den.`, `🪙 ${mp}`, mp, () => { if (L.kjopMolle(s)) { lagre(); oppdaterMolle(); melding(`🏃 Tredemølla er nå nivå ${s.molle}! Du trener fortere.`); oppdaterHud(); visButikk(); } }));
+  else v.appendChild(rad(`<b>🏃 Tredemølla er på høyeste nivå!</b>`));
+  { const neste = D.biomer.find((B, i) => i > 0 && B.spillbar && !L.kanBiom(s, i)); if (neste) v.appendChild(rad(`${neste.emoji} ${neste.navn} åpner seg når du har <b>⚡ ${neste.krevFart}</b> fart. Du har ⚡ ${L.fartPoeng(s)}.`)); }
+  if (pp !== null) v.appendChild(rad(`<b>🌷 2 plasser til i hagen</b><br>Nå har du ${s.plasser.length} plasser.`, `🪙 ${pp}`, pp, () => { if (L.kjopPlasser(s)) { lagre(); synkPlasser(); oppdaterHud(); visButikk(); } }));
   let n = 0;
   s.plasser.forEach((p, i) => {
     if (!p || !p.dyr) return; n++;
@@ -400,6 +436,7 @@ const snuMot = (a, b, k) => a + vinkelDiff(a, b) * Math.min(1, k);
 function oppdaterRobot(dt) {
   if (svimmel > 0) { svimmel -= dt; if (svimmel <= 0) spill('Idle'); return; }
   const v = styreVektor();
+  if (v && v.z < -0.3 && paMolle()) { trenPaMolle(dt, v); return; }   // løper oppover på mølla: står stille og får fart
   if (v) {
     const f = L.fart(s, baerer && baerer.type) * v.styrke;
     robotPos.x += v.x * f * dt; robotPos.z += v.z * f * dt;
@@ -407,13 +444,13 @@ function oppdaterRobot(dt) {
     spill(v.styrke > 0.55 ? 'Running' : 'Walking');
   } else spill('Idle');
   robotPos.x = Math.max(-BREDDE + 0.6, Math.min(BREDDE - 0.6, robotPos.x));
-  robotPos.z = Math.min(11, Math.max(nordgrense(), robotPos.z));
+  robotPos.z = Math.min(HAGE_Z + HAGE_R - 1, Math.max(nordgrense(), robotPos.z));
   // Plukk opp
   if (!baerer) for (const r of reirListe) if (r.egg && Math.hypot(robotPos.x - r.pos.x, robotPos.z - r.pos.z) < 1.25) { plukkOpp(r); break; }
   // Hjemme i basen
   if (baerer && robotPos.z > BASE_GRENSE) {
     const naa = Date.now(), i = L.leggEgg(s, baerer.type, baerer.biom, naa);
-    if (i < 0) { if (naa - fullMeldt > 4000) { fullMeldt = naa; melding('Basen er full! Selg et dyr eller kjøp flere plasser i butikken 🛒', 3500); } }
+    if (i < 0) { if (naa - fullMeldt > 4000) { fullMeldt = naa; melding('Hagen er full! Selg et dyr eller kjøp flere plasser i butikken 🛒', 3500); } }
     else { const E = D.egg[baerer.type]; slippEgg(); lagre(); synkPlasser(); melding(`Hjemme! Egget klekkes om ${E.klekk} sekunder. 🥚`, 2600); }
   }
   // Samle mynter
@@ -424,7 +461,7 @@ function oppdaterRobot(dt) {
   });
   // Nytt biom
   const b = hvilketBiom(robotPos.z);
-  if (b !== sistBiom) { sistBiom = b; if (b >= 0) visBiomSkilt(`${D.biomer[b].emoji} ${D.biomer[b].navn}`); else visBiomSkilt('🏠 Basen'); }
+  if (b !== sistBiom) { sistBiom = b; if (b >= 0) visBiomSkilt(`${D.biomer[b].emoji} ${D.biomer[b].navn}`); else visBiomSkilt('🌷 Hagen din'); }
 }
 
 const kamMaal = new THREE.Vector3(), kamPos = new THREE.Vector3(), proj = new THREE.Vector3();
@@ -471,7 +508,7 @@ addEventListener('resize', () => { if (!renderer) return; camera.aspect = innerW
 
 /* ---------- Oppstart ---------- */
 reirListe.forEach(r => settEgg(r, L.rullEgg(Math.random)));
-oppdaterPorter(); synkPlasser(); oppdaterKamera(0, true);
+oppdaterPorter(); oppdaterMolle(); synkPlasser(); oppdaterKamera(0, true);
 if (renderer) {
   lastRobot(() => { const b = $('startBtn'); b.disabled = false; b.textContent = '▶ Start'; });
   loop();
@@ -483,7 +520,7 @@ $('startBtn').addEventListener('click', () => {
   try { document.dispatchEvent(new Event('evn-start')); } catch (e) {}
   oppdaterHud(); lagre();
   if (!forste.ok) melding('Den gamle lagringen kunne ikke leses. Den er tatt vare på, og du starter en ny base.', 5000);
-  else if (forste.ny) setTimeout(() => melding('Løp opp stien og stjel et egg fra et reir! 🥚', 4000), 400);
+  else if (forste.ny) setTimeout(() => melding('Løp opp stien og stjel et egg fra et reir! 🥚 Tredemølla til høyre gir deg fart ⚡', 5000), 400);
   else { const n = L.klekk(s, Date.now()).length; synkPlasser(); if (n) melding(`Mens du var borte, klekket ${n} ${n === 1 ? 'egg' : 'egg'}! 🎉`, 4000); }
   $('spakHint').classList.add('vis'); setTimeout(() => $('spakHint').classList.remove('vis'), 7000);
   try { renderer.domElement.focus({ preventScroll: true }); } catch (e) {}
@@ -500,13 +537,13 @@ window.__evnP = EVNPause({
   fortsett: () => { pauset = false; klokke.getDelta(); },
   lagre,
   styring: () => document.documentElement.classList.contains('touch')
-    ? '👆 Dra med fingeren for å gå<br>🥚 Gå inn i et reir for å ta egget<br>🏠 Løp hjem til basen med egget<br>🪙 Gå bort til dyrene dine for å hente mynter<br>🛒 Butikken: knappen øverst til høyre'
-    : '⬆️⬇️⬅️➡️ eller WASD: gå<br>🥚 Gå inn i et reir for å ta egget<br>🏠 Løp hjem til basen med egget<br>🪙 Gå bort til dyrene dine for å hente mynter<br>B: butikk · P eller Esc: pause'
+    ? '👆 Dra med fingeren for å gå<br>🥚 Gå inn i et reir for å ta egget<br>🏠 Løp hjem til hagen med egget<br>🪙 Gå bort til dyrene dine for å hente mynter<br>🏃 Dra oppover på tredemølla for å få fart ⚡<br>🛒 Butikken: knappen øverst til høyre'
+    : '⬆️⬇️⬅️➡️ eller WASD: gå<br>🥚 Gå inn i et reir for å ta egget<br>🏠 Løp hjem til hagen med egget<br>🪙 Gå bort til dyrene dine for å hente mynter<br>🏃 Løp oppover (⬆️ eller W) på tredemølla for å få fart ⚡<br>B: butikk · P eller Esc: pause'
 });
 EVNNullstill({
   nokler: [LAGRING, LAGRING + '-kopi'],
   tema: { panel: '#3d2470', ink: '#fff', hi: '#ffe36b', btn: '#ffe36b', btnInk: '#4a2a00', font: "'Nunito', system-ui, sans-serif", head: "'Lilita One', sans-serif", headW: 400 },
-  tekst: 'Alle eggene, dyrene, myntene og skoene blir borte.',
+  tekst: 'Alle eggene, dyrene, myntene og farten din blir borte.',
   harLagring: () => !forste.ny || s.mynter > 0 || s.plasser.some(p => p),
   plasser: el => $('evnTilbake').after(el),
   vis: () => $('start').classList.contains('vis')
@@ -519,4 +556,4 @@ $('feilLast').addEventListener('click', () => location.reload());
 addEventListener('pagehide', () => { if (startet) lagre(); });
 
 /* Testverktøy (?test): egen lagring, og window.SS for automatiske tester */
-window.SS = { s, robotPos, reirListe, L, D, nordgrense, plukk: () => { const r = reirListe.find(x => x.egg && x.biom === 0); if (r) { robotPos.set(r.pos.x, 0, r.pos.z); } } };
+window.SS = { s, robotPos, MOLLE, reirListe, L, D, nordgrense, plukk: () => { const r = reirListe.find(x => x.egg && x.biom === 0); if (r) { robotPos.set(r.pos.x, 0, r.pos.z); } } };

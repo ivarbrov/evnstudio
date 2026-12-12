@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- EVN-SIKKERHET slutt -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Snik og Stjel 0.1.1 – EVN Studio</title>
+<title>Snik og Stjel 0.2.0 – EVN Studio</title>
 <link rel="stylesheet" href="../../fonter/fonter.css">
 <link rel="icon" href="../../favicon.png">
 <style>
@@ -78,7 +78,7 @@
 <div id="etiketter"></div>
 <div id="hud" hidden>
   <div class="pille" title="Mynter"><span class="ikon">🪙</span><span id="mynter">0</span></div>
-  <div class="pille" title="Sko"><span class="ikon">🥾</span><span id="skoNivaa">1</span></div>
+  <div class="pille" title="Fart"><span class="ikon">⚡</span><span id="fartPoeng">0</span></div>
   <div class="pille" title="Bærer" id="baererPille" hidden><span class="ikon">🥚</span><span id="baerer"></span></div>
 </div>
 <div id="hoyre" hidden>
@@ -107,7 +107,7 @@
     <h1>Snik og Stjel</h1>
     <div class="maal">
       <img src="../../bilder/robot-start-vink-130.webp" srcset="../../bilder/robot-start-vink-130.webp 1x, ../../bilder/robot-start-vink-260.webp 2x" width="244" height="260" alt="" decoding="async" onerror="this.remove()">
-      <p>Snik deg inn, stjel egget og løp hjem før mamma-dyret tar deg! Klekk eggene i basen din. 🥚🐌</p>
+      <p>Snik deg inn, stjel egget og løp hjem før mamma-dyret tar deg! Klekk eggene i hagen din, og tren fart på tredemølla. 🥚🐌⚡</p>
     </div>
     <div class="styring">
       <div class="bare-pc">Piltaster eller WASD: gå · B: butikk · P eller Esc: pause</div>
@@ -115,7 +115,7 @@
     </div>
     <button class="stor evn-start" id="startBtn" type="button" disabled>Laster …</button>
     <a class="evn-tilbake" id="evnTilbake" href="../../" hidden>← Tilbake til EVN Studio</a>
-    <div class="evn-ver" id="versjon">Versjon 0.1.1</div>
+    <div class="evn-ver" id="versjon">Versjon 0.2.0</div>
   </div>
 </div>
 
@@ -401,7 +401,7 @@ window.EVNPause = function (cfg) {
 #evnGaa{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.5)}
 </style>
 <div id="evnSporsmal" role="dialog" aria-modal="true"><div class="boks">
-  <div>Vil du avslutte og gå tilbake til forsiden? Basen din er lagret.</div>
+  <div>Vil du avslutte og gå tilbake til forsiden? Hagen din er lagret.</div>
   <button type="button" id="evnBli">Nei, spill videre</button><button type="button" id="evnGaa">Ja, avslutt</button>
 </div></div>
 <script>
