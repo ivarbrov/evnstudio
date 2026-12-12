@@ -173,3 +173,11 @@ Evens idé (som admin abuse på Roblox):
 ## Versjon 0.20.1 – Pølsevogna står fast
 
 - Evens ønske: EVN Koder-pølsevogna står fast (stuck) i leiren og kan ikke trilles.
+
+## Versjon 0.21.0 – Flere dyr overalt
+
+- Evens ønske: «vi må ha flere dyr», litt overalt.
+- Skogen: **Skyggeugle** (mørke), **Frostrev** (is), **Pigghare** (plante).
+- Jungelen: **Jungeltiger** (ild, ⭐), **Froskekonge** (plante, med krone), **Lynpapegøye** (lyn).
+- Gruva: **Grottebjørn** (mørke), **Lavafrosk** (ild, ⭐), **Krystallflaggermus** (is).
+- Japan har fortsatt bare oni-er, og Julelandet bare jule-Mixlinger.

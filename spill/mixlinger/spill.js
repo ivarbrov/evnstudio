@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.20.1';
+const VERSJON = window.PL_VERSJON || '0.21.0';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -107,6 +107,25 @@ const ARTER = {
   /* 0.18 (Even 12.12: sjelden Mixling som bare kommer under «admin abuse» – én i hver server). Utseendet velger Even. */
   regnbuedrage: {navn: 'Regnbuedrage', ikon: '🌈', el: 'lys', sj: 'mytisk', abuse: true, t: ['Regnbuepust', 'Stjernestorm'],
     kropp: {form: 'drage', farge: 0xff5ab4, farge2: 0x3ad8ff, b: 0.85, h: 0.72, l: 1.6, ben: 0.5, hode: 0.68, horn: 2, pigger: 7, vinger: 1, flammer: 1, rosa: 1}},
+  /* 0.21 (Even 12.12: «vi må ha flere dyr», litt overalt) */
+  skyggeugle: {navn: 'Skyggeugle', ikon: '🦉', el: 'morke', t: ['Nattvinge', 'Skyggeskrik'],
+    kropp: {form: 'ugle', farge: 0x3a3050, farge2: 0x9a5cff, b: 0.72, h: 0.85, l: 0.68, ben: 0.2, hode: 0.72, vinger: 1, pigger: 2}},
+  frostrev: {navn: 'Frostrev', ikon: '🦊', el: 'is', t: ['Frostbitt', 'Snøvirvel'],
+    kropp: {form: 'rev', farge: 0xeaf4fa, farge2: 0x5fb8f0, b: 0.5, h: 0.5, l: 1.05, ben: 0.4, hode: 0.6, pigger: 3}},
+  pigghare: {navn: 'Pigghare', ikon: '🐰', el: 'plante', t: ['Pigghopp', 'Tornregn'],
+    kropp: {form: 'hare', farge: 0x9a7a52, farge2: 0x5fd35f, b: 0.5, h: 0.55, l: 0.75, ben: 0.25, hode: 0.6, pigger: 5}},
+  jungeltiger: {navn: 'Jungeltiger', ikon: '🐅', el: 'ild', sj: 'sjelden', t: ['Tigerklo', 'Flammesprang'],
+    kropp: {form: 'katt', farge: 0xf08a1a, farge2: 0x1a1414, b: 0.72, h: 0.62, l: 1.35, ben: 0.45, hode: 0.68, tigerstriper: 1, flammer: 1}},
+  froskekonge: {navn: 'Froskekonge', ikon: '🐸', el: 'plante', t: ['Kongehopp', 'Liljeslag'],
+    kropp: {form: 'frosk', farge: 0x3aa83a, farge2: 0xffd23f, b: 0.9, h: 0.5, l: 0.85, ben: 0.12, hode: 0.85, hatt0: 'krone'}},
+  lynpapegoye: {navn: 'Lynpapegøye', ikon: '🦜', el: 'lyn', t: ['Lynnebb', 'Tordenskrik'],
+    kropp: {form: 'and', farge: 0xe8321e, farge2: 0x2a7ad9, b: 0.62, h: 0.62, l: 0.75, ben: 0.25, hode: 0.55, vinger: 1, pigger: 3}},
+  grottebjorn: {navn: 'Grottebjørn', ikon: '🐻', el: 'morke', t: ['Grotteklem', 'Steinras'],
+    kropp: {form: 'bjorn', farge: 0x55505a, farge2: 0x9fe8ff, b: 1.05, h: 0.92, l: 1.2, ben: 0.4, hode: 0.8, pigger: 6}},
+  lavafrosk: {navn: 'Lavafrosk', ikon: '🐸', el: 'ild', sj: 'sjelden', t: ['Lavahopp', 'Magmaspytt'],
+    kropp: {form: 'frosk', farge: 0x2a1a1a, farge2: 0xff5a1a, b: 0.9, h: 0.5, l: 0.85, ben: 0.12, hode: 0.85, flammer: 1, pigger: 4}},
+  krystallflaggermus: {navn: 'Krystallflaggermus', ikon: '🦇', el: 'is', t: ['Krystallbitt', 'Ekkoskrik'],
+    kropp: {form: 'flaggermus', farge: 0x6a7a92, farge2: 0x9fe8ff, b: 0.55, h: 0.5, l: 0.55, ben: 0.1, hode: 0.6, vinger: 1, pigger: 3}},
   /* 0.17 (Even 12.12: «flere dyr, mange» i Japan, bare oni-er) */
   mizuoni: {navn: 'Mizu-oni', ikon: '👹', el: 'vann', t: ['Bølgekølle', 'Fossesmell'],
     kropp: {rosa: 1, form: 'gorilla', oni: 1, farge: 0x2aa6b8, farge2: 0x103a5a, ansikt: 0x7fd6e0, b: 0.95, h: 0.9, l: 0.82, ben: 0.36, hode: 0.6, horn: 1, tenner: 1, pigger: 3}},
@@ -146,16 +165,16 @@ s.neste = Math.max(s.neste | 0, ...s.mix.map(m => m.id + 1), 1);
 const HATTER_NAVN = ['nisse', 'glorie', 'demon', 'krone', 'cowboy', 'caps', 'floss'];
 const STEDER = {
   skog: {navn: 'Skogen', ikon: '🌲', apen: true, himmel: 0x6f9a86, bakke: ['#467a30', 85], gran: 0.65, palme: 0, lov: [0x1f4a1c, 0x6fae48], frø: 0,
-    ville: ['gnistmus', 'glodrev', 'pyttand', 'regnsnegl', 'mosegris', 'sopphare', 'lynekorn', 'ispingvin', 'junglekong', 'glodhjort'], passTil: 'gruve'},
+    ville: ['gnistmus', 'glodrev', 'pyttand', 'regnsnegl', 'mosegris', 'sopphare', 'lynekorn', 'ispingvin', 'junglekong', 'glodhjort', 'skyggeugle', 'frostrev', 'pigghare'], passTil: 'gruve'},
   jungel: {navn: 'Jungelen', ikon: '🌴', apen: true, himmel: 0x7aa872, bakke: ['#3d7a22', 100], gran: 0, palme: 0.45, lov: [0x145a1e, 0x86d24a], frø: 777,
-    ville: ['junglekong', 'junglekong', 'junglekong', 'bolgehai', 'bolgehai', 'mosegris', 'pyttand', 'regnsnegl', 'lynekorn', 'glodrev'], boss: {art: 'lavagorilla', x: 85, z: 85, niva: 25, liv: 700}},
+    ville: ['junglekong', 'junglekong', 'junglekong', 'bolgehai', 'bolgehai', 'jungeltiger', 'froskekonge', 'froskekonge', 'lynpapegoye', 'lynpapegoye', 'mosegris', 'pyttand', 'regnsnegl', 'lynekorn', 'glodrev'], boss: {art: 'lavagorilla', x: 85, z: 85, niva: 25, liv: 700}},
   jul: {navn: 'Julelandet', ikon: '🎄', apen: true, himmel: 0xb8c8dc, bakke: ['#e6edf3', 205, 80, 18], gran: 1, palme: 0, lov: [0x1f4a1c, 0x6fae48], frø: 1225, antall: 1150,
     granF: [0x175a2c, 0xf4f8fa], jul: true, mengde: {busk: 200, stein: 140, sopp: 0, bregne: 0, gress: 0}, buskF: [0x9fb0b8, 0xf4f8fa],
     fjell: [0x8a919c, 0xc8d0da, 0xeef3f7], snogrense: 0.25,
     ville: ['glimtrein', 'pepperkakemus', 'snobamse', 'nissepingvin', 'stjerneugle']},
   gruve: {navn: 'Gruva', ikon: '⛏️', apen: true, himmel: 0x1c1a22, bakke: ['#4a4038', 25, 14, 12], gran: 0, palme: 0, stalagmitt: true, lov: [0x1f4a1c, 0x6fae48], frø: 4242, antall: 1300,
     mengde: {busk: 0, stein: 700, sopp: 0, bregne: 0, gress: 0}, fjell: [0x3a3634, 0x5a5450, 0x2a2624], snogrense: 9, lys: 0.55, krystaller: true, takenFog: [14, 52],
-    ville: ['krystallmus', 'krystallmus', 'krystallmus', 'gnistmus', 'lynekorn', 'glodrev'], passTil: 'skog'},
+    ville: ['krystallmus', 'krystallmus', 'grottebjorn', 'grottebjorn', 'lavafrosk', 'krystallflaggermus', 'krystallflaggermus', 'gnistmus', 'lynekorn', 'glodrev'], passTil: 'skog'},
   /* 0.16 (Even 12.12: «lage en japan verden me oni og sån») – kirsebærtrær, røde porter, pagode og steinlykter */
   japan: {navn: 'Japan', ikon: '⛩️', apen: true, himmel: 0xf2d6e2, bakke: ['#f0a8c8', 330, 72, 70], gran: 0, palme: 0, lov: [0xff78b0, 0xffe4f0], frø: 8080, antall: 1700,
     mengde: {busk: 260, stein: 300, sopp: 0, bregne: 0, gress: 0}, buskF: [0xd8588e, 0xffb8d6], fjell: [0x8a7a86, 0xb8a6b4, 0xd890b4], snogrense: 0.5, japan: true,
