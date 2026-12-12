@@ -154,3 +154,13 @@ Even ønsket mange flere dyr i Japan (bare oni-er):
 - 🔑-knapp: skriv et hemmelig ord. Riktig ord starter en **admin abuse** i 3 minutter (én gang per ord). Ordet lagres bare som en sjekksum i `HEMMELIGE`. Legg til en ny sjekksum for å lage et nytt ord.
 - Under admin abuse dukker 5 sjeldne Mixlinger opp i nærheten. Det er 50 % sjanse (`MYTISK_SJANSE`) for at den nye ✨ mytiske **Regnbuedrage** spawner «i din server», på nivå 12 med en rosa lysstråle. Det som ikke er fanget når tida er ute, forsvinner.
 - Ny sjeldenhet ✨ Mytisk (kraftbonus 25). Mytiske kommer ikke fra egg.
+
+## Versjon 0.19.0 – Bokstavjakt og EVN Koder
+
+Evens idé (som admin abuse på Roblox):
+
+- Under admin abuse blir bokstavene i det hemmelige ordet gjemt rundt i verden, med gule lysstråler og 🔤 på kartet. Bokstaver du finner, beholder du.
+- **EVN Koder** 🔐 står i leiren. Har du alle bokstavene, triller du hjulene til riktig ord og får den ✨ mytiske **Regnbuedragen** (én per ord).
+- Admin abuse starter av seg selv én gang hver gang du spiller (etter 2–5 minutter). Admin (Even) kan også starte den med admin-koden under 🔑.
+- Ordet byttes i `ORD` (base64) i `spill.js`.
+- Ikke laget: «bare de tre første i verden får den». Det krever en delt server og venter på voksen beslutning.

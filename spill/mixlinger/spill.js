@@ -4,7 +4,7 @@
 'use strict';
 (function () {
 if (window.PL_INGEN_WEBGL) return;
-const VERSJON = window.PL_VERSJON || '0.18.0';
+const VERSJON = window.PL_VERSJON || '0.19.0';
 const TESTMODUS = new URLSearchParams(location.search).has('test');
 const NOKKEL = TESTMODUS ? 'mixlinger-test-v1' : 'mixlinger-v1';
 const $ = id => document.getElementById(id);
@@ -1040,6 +1040,7 @@ function fang() {
   const d = nærSvak(); if (!d && vedKlode()) { apneReise(); return; }
   if (!d && vedPass()) { brukPass(); return; }
   if (!d && vedHus()) { apneKal(); return; }
+  if (!d && vedKoder()) { apneKoder(); return; }
   if (!d || d.fangT) return;
   d.tilst = 'fanget'; d.fangT = 1.2;
   const bur = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({color: 0x9ff0ff, transparent: true, opacity: 0.4}));
@@ -1146,8 +1147,7 @@ function reisTil(k) {
   setTimeout(() => location.reload(), TESTMODUS ? 50 : 700);
 }
 $('reiseLukk').addEventListener('click', lukkReise);
-/* Hemmelig ord (Even 12.12): skriv ordet riktig og få en premie, én gang per ord.
-   Ordet lagres bare som en kort sjekksum, så det ikke står rett i koden. Bytt ord: legg til en ny sjekksum i HEMMELIGE. */
+/* Admin-kode (Even 12.12): Even er admin og kan starte en admin abuse med koden. Koden lagres bare som en sjekksum. */
 const HEMMELIGE = ['1mzhhrl'];
 const sjekksum = t => { let x = 2166136261; for (const c of t) { x ^= c.codePointAt(0); x = Math.imul(x, 16777619) >>> 0; } return x.toString(36); };
 if (!Array.isArray(s.koder)) s.koder = [];
@@ -1161,38 +1161,89 @@ function provKode() {
   const ord = $('kodeInn').value.trim().toUpperCase().replace(/\s+/g, ''), h = sjekksum(ord), svar = $('kodeSvar');
   if (!ord) return;
   if (!HEMMELIGE.includes(h)) { svar.style.color = '#c0392b'; svar.textContent = '❌ Feil ord. Prøv igjen!'; $('kodeInn').select(); return; }
-  if (s.koder.includes(h)) { svar.style.color = '#7a6a3a'; svar.textContent = '✅ Riktig! Men du har allerede fått premien for dette ordet.'; return; }
-  s.koder.push(h); lagre();
+  if (abuse.t > 0) { svar.style.color = '#7a6a3a'; svar.textContent = '🛡️ Admin abuse er allerede i gang!'; return; }
   lukkKode(); startAbuse();
 }
-/* Admin abuse (Even 12.12): et riktig hemmelig ord starter en abuse i 3 minutter.
-   Én mytisk Mixling (én per server, og spillet ditt er din server) og noen sjeldne dukker opp i nærheten. Det som ikke er fanget når tida er ute, forsvinner. */
-const ABUSE_TID = 180, MYTISK = 'regnbuedrage', MYTISK_SJANSE = 0.5; /* Even 12.12: som i Steal – den gode kommer ikke i alle servere */
-const abuse = {t: 0, dyr: [], mytisk: false};
-function abusePlass() {
-  for (let n = 0; n < 80; n++) { const v = tilf() * Math.PI * 2, r = 16 + tilf() * 22, x = sp.x + Math.cos(v) * r, z = sp.z + Math.sin(v) * r;
+/* Admin abuse (Even 12.12, som på Roblox): bokstavene i det hemmelige ordet blir gjemt i verden.
+   Finn alle, ta dem med til EVN Koder i leiren og trill hjulene til riktig ord. Da får du den mytiske Mixlingen (én per ord).
+   Abuse starter av seg selv én gang hver gang du spiller (etter 2–5 minutter), og admin (Even) kan starte den med koden under 🔑.
+   I abusen dukker også 5 sjeldne Mixlinger opp. Bokstaver du har funnet, beholder du. */
+const ABUSE_TID = 180, MYTISK = 'regnbuedrage', ORD = atob('RVZFTg=='); /* bytt ordet her (base64) */
+const abuse = {t: 0, dyr: [], auto: 120 + tilf() * 180};
+if (typeof s.bokst !== 'string') s.bokst = '';
+const bokstaver = [];
+function bokstavTekstur(b) { const c = document.createElement('canvas'); c.width = c.height = 128; const k = c.getContext('2d');
+  k.fillStyle = '#ffd23f'; k.beginPath(); k.arc(64, 64, 60, 0, 7); k.fill(); k.lineWidth = 8; k.strokeStyle = '#b8860b'; k.stroke();
+  k.fillStyle = '#3a2a00'; k.font = '900 80px system-ui'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(b, 64, 70); return new THREE.CanvasTexture(c); }
+function abusePlass(min, maks) {
+  for (let n = 0; n < 80; n++) { const v = tilf() * Math.PI * 2, r = min + tilf() * (maks - min), x = sp.x + Math.cos(v) * r, z = sp.z + Math.sin(v) * r;
     if (Math.hypot(x, z) < VERDEN - 6 && Math.hypot(x, z) > LEIR + 3 && !hindre.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 1.2)) return {x, z}; }
   return ledigPlass();
 }
+function manglerBokst() { const igjen = ORD.split(''); s.bokst.split('').forEach(b => { const i = igjen.indexOf(b); if (i >= 0) igjen.splice(i, 1); }); return igjen; }
 function startAbuse() {
-  abuse.t = ABUSE_TID; abuse.mytisk = TESTMODUS && /[?&]mytisk/.test(location.search) ? true : tilf() < MYTISK_SJANSE;
+  abuse.t = ABUSE_TID; abuse.auto = 0;
   const sjeldne = Object.keys(ARTER).filter(k => ['super', 'legende'].includes(ARTER[k].sj) && !ARTER[k].jul && !ARTER[k].abuse);
-  const nye = [...(abuse.mytisk ? [MYTISK] : []), ...Array.from({length: 5}, () => sjeldne[Math.floor(tilf() * sjeldne.length)])];
-  nye.forEach((art, i) => { const d = nyVill(art, abusePlass()); if (!d) return; d.abuse = true;
-    if (abuse.mytisk && i < 1) { d.niva = 12; d.maks = d.liv = 8 + d.niva * 4; d.bar.lastChild.textContent = kraftTekst({art, niva: d.niva});
-      const str = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 40, 12, 1, true), new THREE.MeshBasicMaterial({color: 0xff8ad8, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide}));
-      str.position.y = 20; str.scale.setScalar(1 / 1.5); d.g.add(str); }
-    abuse.dyr.push(d); });
+  for (let i = 0; i < 5; i++) { const d = nyVill(sjeldne[Math.floor(tilf() * sjeldne.length)], abusePlass(16, 38)); if (d) { d.abuse = true; abuse.dyr.push(d); } }
+  if (!s.koder.includes(sjekksum(ORD))) manglerBokst().filter((b, i, L) => L.slice(0, i + 1).filter(x => x === b).length > bokstaver.filter(x => x.b === b).length).forEach(b => {
+    const p = abusePlass(22, 70), sp_ = new THREE.Sprite(new THREE.SpriteMaterial({map: bokstavTekstur(b)})); sp_.scale.set(1.6, 1.6, 1); sp_.position.set(p.x, 1.4, p.z); scene.add(sp_);
+    const str = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 40, 10, 1, true), new THREE.MeshBasicMaterial({color: 0xffd23f, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide})); str.position.set(p.x, 20, p.z); scene.add(str);
+    bokstaver.push({b, x: p.x, z: p.z, g: sp_, str}); });
   $('abuse').classList.add('vis'); gnister(sp.x, 2, sp.z, 0xff8ad8, 50);
-  melding(abuse.mytisk ? `🛡️ ADMIN ABUSE! En ${ARTER[MYTISK].ikon} ${ARTER[MYTISK].navn} spawnet i din server! Se etter den rosa lysstrålen!` : `🛡️ ADMIN ABUSE! Sjeldne Mixlinger er i verden. ${ARTER[MYTISK].navn} kom ikke i din server denne gangen.`, 5500);
+  melding(s.koder.includes(sjekksum(ORD)) ? '🛡️ ADMIN ABUSE! Sjeldne Mixlinger er ute i verden!' : `🛡️ ADMIN ABUSE! Bokstavene i det hemmelige ordet er gjemt. Se etter de gule lysstrålene, og ta dem med til EVN Koder i leiren! 🔐`, 6000);
 }
 function oppdaterAbuse(dt) {
+  for (let i = bokstaver.length - 1; i >= 0; i--) { const B = bokstaver[i]; B.g.position.y = 1.4 + Math.sin(performance.now() / 300 + i) * 0.15;
+    if (Math.hypot(sp.x - B.x, sp.z - B.z) < 1.8) { scene.remove(B.g, B.str); bokstaver.splice(i, 1); s.bokst += B.b; lagre(); gnister(B.x, 1.4, B.z, 0xffd23f, 24);
+      const m = manglerBokst().length; melding(m ? `🔤 Du fant bokstaven ${B.b}! ${m} igjen.` : `🔤 Du fant bokstaven ${B.b}! Du har alle! Gå til EVN Koder i leiren 🔐`, 3600); } }
+  if (abuse.auto > 0 && startet && !pauset && !dialog) { abuse.auto -= dt; if (abuse.auto <= 0) startAbuse(); }
   if (abuse.t <= 0) return;
-  abuse.t -= dt; const igjen = abuse.dyr.filter(d => ville.includes(d) && d.art === MYTISK).length;
-  $('abuse').textContent = `🛡️ Admin abuse ${Math.floor(Math.max(0, abuse.t) / 60)}:${String(Math.floor(Math.max(0, abuse.t) % 60)).padStart(2, '0')} · ${!abuse.mytisk ? 'sjeldne er ute' : ARTER[MYTISK].ikon + (igjen ? ' er i verden!' : ' fanget!')}`;
+  abuse.t -= dt;
+  $('abuse').textContent = `🛡️ Admin abuse ${Math.floor(Math.max(0, abuse.t) / 60)}:${String(Math.floor(Math.max(0, abuse.t) % 60)).padStart(2, '0')}` + (s.koder.includes(sjekksum(ORD)) ? '' : ` · 🔤 ${ORD.length - manglerBokst().length}/${ORD.length}`);
   if (abuse.t <= 0) { abuse.dyr.forEach(d => { if (ville.includes(d) && d.tilst !== 'fanget') { gnister(d.x, 1, d.z, 0xff8ad8, 12); scene.remove(d.g); d.bar.remove(); ville.splice(ville.indexOf(d), 1); } });
-    abuse.dyr = []; $('abuse').classList.remove('vis'); melding('🛡️ Admin abuse er over!', 2600); }
+    bokstaver.forEach(B => scene.remove(B.g, B.str)); bokstaver.length = 0;
+    abuse.dyr = []; $('abuse').classList.remove('vis'); melding('🛡️ Admin abuse er over! Bokstavene du fant, har du fortsatt.', 3200); }
 }
+/* EVN Koder: maskin i leiren med hjul du triller */
+const KODER = {x: 6.2, z: 5.2};
+(function () {
+  const g = new THREE.Group(); g.position.set(KODER.x, 0, KODER.z); g.rotation.y = -0.9; scene.add(g);
+  const kropp = boks(2.4, 1.6, 1.2, mat(0x3a4a6a)); kropp.position.y = 0.8; g.add(kropp);
+  const topp = boks(2.6, 0.25, 1.35, mat(0xffd23f)); topp.position.y = 1.7; g.add(topp);
+  for (let i = 0; i < 4; i++) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.4, 16), mat(0xf4f0e6)); h.rotation.z = Math.PI / 2; h.position.set(-0.75 + i * 0.5, 1.05, 0.62); g.add(h); }
+  const lys = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), mat(0xff5ab4, {emissive: 0x802050})); lys.position.y = 2.0; g.add(lys);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  lagSkilt('🔐 EVN Koder', '#3a4a6a', KODER.x + 1.6, KODER.z + 1.4, -0.9, 2.6);
+  hindre.push({x: KODER.x, z: KODER.z, r: 1.4});
+})();
+const vedKoder = () => Math.hypot(sp.x - KODER.x, sp.z - KODER.z) < 3.2;
+const hjul = [];
+function apneKoder() {
+  if (!startet || pauset || dialog) return;
+  dialog = true; const r = $('koderHjul'); r.innerHTML = ''; hjul.length = 0;
+  const ferdig = s.koder.includes(sjekksum(ORD)), har = [...new Set(s.bokst.split(''))].sort(), mangler = manglerBokst().length;
+  $('koderInfo').textContent = ferdig ? '✅ Du har allerede løst denne koden. Vent på et nytt hemmelig ord!' : mangler ? `🔤 Du har ${ORD.length - mangler} av ${ORD.length} bokstaver. Finn resten under admin abuse!` : '🎉 Du har alle bokstavene! Trill hjulene til riktig ord.';
+  for (let i = 0; i < ORD.length; i++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'kodehjul'; b.textContent = '?'; b.disabled = ferdig || !har.length;
+    b.setAttribute('aria-label', `Hjul ${i + 1}`); hjul.push(-1);
+    b.addEventListener('click', () => { hjul[i] = (hjul[i] + 1) % har.length; b.textContent = har[hjul[i]]; b.classList.remove('rull'); void b.offsetWidth; b.classList.add('rull'); $('koderSvar').textContent = ''; });
+    r.appendChild(b); }
+  $('koderOk').disabled = ferdig || mangler > 0; $('koderSvar').textContent = '';
+  $('koder').classList.add('vis'); if (window.EVNPauseInert) EVNPauseInert($('koder')); (r.querySelector('button:not([disabled])') || $('koderLukk')).focus();
+}
+function lukkKoder() { dialog = false; $('koder').classList.remove('vis'); if (window.EVNPauseInert) EVNPauseInert(null); sist = performance.now(); }
+function provKoder() {
+  const har = [...new Set(s.bokst.split(''))].sort(), ord = hjul.map(i => i < 0 ? '?' : har[i]).join(''), svar = $('koderSvar');
+  if (manglerBokst().length || s.koder.includes(sjekksum(ORD))) return;
+  if (ord !== ORD) { svar.style.color = '#c0392b'; svar.textContent = '❌ Ikke riktig ord. Trill videre!'; return; }
+  /* TODO (venter på voksen): «de tre første i verden» trenger en delt server. Nå får alle som løser koden, én. */
+  s.koder.push(sjekksum(ORD)); s.bokst = '';
+  const ny = {id: s.neste++, art: MYTISK, niva: 12, xp: 0}; s.mix.push(ny); if (s.lag.length < MAKS_LAG) { s.lag.push(ny.id); byggLag(); }
+  lagre(); hud(); gnister(sp.x, 1.5, sp.z, 0xff8ad8, 60);
+  svar.style.color = '#1e7a3a'; svar.textContent = `🎉 RIKTIG KODE! Du fikk ${ARTER[MYTISK].navn} ${ARTER[MYTISK].ikon} ✨ Mytisk!`; $('koderOk').disabled = true; hjul.forEach((_, i) => { $('koderHjul').children[i].disabled = true; });
+}
+$('koderOk').addEventListener('click', provKoder);
+$('koderLukk').addEventListener('click', lukkKoder);
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('koder').classList.contains('vis')) { e.preventDefault(); e.stopImmediatePropagation(); lukkKoder(); } }, true);
 $('knappKode').addEventListener('click', apneKode);
 $('kodeOk').addEventListener('click', provKode);
 $('kodeLukk').addEventListener('click', lukkKode);
@@ -1400,9 +1451,9 @@ function oppdater(dt) {
   for (let i = partikler.length - 1; i >= 0; i--) { const p = partikler[i]; p.t -= dt; p.vy -= 9 * dt; p.p.position.x += p.vx * dt; p.p.position.y = Math.max(0.05, p.p.position.y + p.vy * dt); p.p.position.z += p.vz * dt; p.m.opacity = Math.min(1, p.t * 2); if (p.t <= 0) { scene.remove(p.p); partikler.splice(i, 1); } }
   flammer.forEach((f, i) => { f.scale.y = 0.8 + Math.sin(performance.now() / 90 + i) * 0.3; });
 
-  const svak = nærSvak(), reis = !svak && vedKlode(), pass = !svak && !reis && vedPass(), hus = !svak && !reis && !pass && vedHus(), hk = svak ? 'fang' : reis ? 'reis' : pass ? 'pass' : hus ? 'hus' : '';
+  const svak = nærSvak(), reis = !svak && vedKlode(), pass = !svak && !reis && vedPass(), hus = !svak && !reis && !pass && vedHus(), kod = !svak && !reis && !pass && !hus && vedKoder(), hk = svak ? 'fang' : reis ? 'reis' : pass ? 'pass' : hus ? 'hus' : kod ? 'koder' : '';
   const kn = $('knappHandling'); kn.hidden = !hk;
-  if (hk && kn.dataset.m !== hk) { kn.dataset.m = hk; kn.innerHTML = '<kbd>E</kbd>' + (hk === 'fang' ? '🎯' : hk === 'reis' ? '🌍' : hk === 'hus' ? '🍪' : STED.passTil === 'skog' ? '🌲' : '⛏️'); kn.setAttribute('aria-label', hk === 'fang' ? 'Fang' : hk === 'reis' ? 'Reis videre' : hk === 'hus' ? 'Pepperkakehuset' : 'Gruva'); }
+  if (hk && kn.dataset.m !== hk) { kn.dataset.m = hk; kn.innerHTML = '<kbd>E</kbd>' + (hk === 'fang' ? '🎯' : hk === 'reis' ? '🌍' : hk === 'hus' ? '🍪' : hk === 'koder' ? '🔐' : STED.passTil === 'skog' ? '🌲' : '⛏️'); kn.setAttribute('aria-label', hk === 'fang' ? 'Fang' : hk === 'reis' ? 'Reis videre' : hk === 'hus' ? 'Pepperkakehuset' : hk === 'koder' ? 'EVN Koder' : 'Gruva'); }
   $('hint').textContent = svak ? (TOUCH ? `Trykk 🎯 for å fange ${svak.a.navn}` : `Trykk E for å fange ${svak.a.navn}`) : reis ? (TOUCH ? 'Trykk 🌍 for å reise videre' : 'Trykk E for å reise videre') : pass ? (STED.passTil === 'skog' ? 'Trykk ' + (TOUCH ? '🌲' : 'E') + ' for å gå ut av gruva' : s.gruveApen ? 'Trykk ' + (TOUCH ? '⛏️' : 'E') + ' for å gå inn i gruva' : 'Trykk ' + (TOUCH ? '⛏️' : 'E') + ' ved steinraset') : hus ? 'Trykk ' + (TOUCH ? '🍪' : 'E') + ' for å gå inn i pepperkakehuset' : '';
   if (snøfall.p) { const a = snøfall.p.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * 2.2; if (y < 0) y += 20; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(y + i) * dt * 0.3); } a.needsUpdate = true; snøfall.p.position.set(sp.x, 0, sp.z); }
   klode.rotation.y += dt * 0.6; klode.userData.glod.material.opacity = 0.3 + Math.abs(Math.sin(performance.now() / 500)) * 0.4;
@@ -1485,7 +1536,7 @@ window.__evnP = EVNPause({
       ikon('🏕️', 0, 0); ikon('🌍', KLODE.x, KLODE.z, 18); if (BOSS) ikon('🌋', BOSS.x, BOSS.z, 26); ikon('⛰️', 0, -VERDEN - 6);
       eggSteder.forEach(e => ikon('🥚', e.x, e.z, 16));
       ville.forEach(d => ikon(d.a.ikon, d.x, d.z, 14));
-      hattSteder.forEach(H => ikon('🎩', H.x, H.z, 16));
+      hattSteder.forEach(H => ikon('🎩', H.x, H.z, 16)); bokstaver.forEach(B => ikon('🔤', B.x, B.z, 18)); ikon('🔐', KODER.x, KODER.z, 16);
       c.fillStyle = '#ffd23f'; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); c.arc(px(sp.x), pz(sp.z), 8 * f, 0, 7); c.fill(); c.stroke();
     }
   }
@@ -1496,5 +1547,5 @@ EVNNullstill({
   plasser: el => { $('startBtn').after(el); }, vis: () => !startet
 });
 /* Testkrok for automatiske tester (bare med ?test) */
-if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag, lagDyr, ARTER, scene, kamera, PASS, VERDEN, BOSS, HUS, apneKal, lukkKal, DAG_I_DAG, tell, hattSteder, HATTER, lagHatt, tegnHattvalg, apneReise, lukkReise, reisTil, STED, KLODE, abuse, startAbuse, apneKode};
+if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag, lagDyr, ARTER, scene, kamera, PASS, VERDEN, BOSS, HUS, apneKal, lukkKal, DAG_I_DAG, tell, hattSteder, HATTER, lagHatt, tegnHattvalg, apneReise, lukkReise, reisTil, STED, KLODE, abuse, startAbuse, apneKode, bokstaver, apneKoder, KODER, ORD, manglerBokst};
 })();

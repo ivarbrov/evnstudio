@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- EVN-SIKKERHET slutt -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mixlinger 0.18.0 – EVN Studio</title>
+<title>Mixlinger 0.19.0 – EVN Studio</title>
 <link rel="stylesheet" href="../../fonter/fonter.css">
 <link rel="icon" href="../../favicon.png">
 <style>
@@ -26,6 +26,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1f3a28;font-family:'N
 #melding.vis{opacity:1;transform:translate(-50%,0)}
 #abuse{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);background:linear-gradient(90deg,#ff5ab4,#a05aff);color:#fff;border-radius:999px;padding:8px 16px;font-weight:900;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:7;display:none;pointer-events:none;white-space:nowrap}
 #abuse.vis{display:block}
+.koderhjul{display:flex;gap:10px;justify-content:center;margin:12px 0}
+.kodehjul{width:64px;height:84px;border-radius:14px;border:4px solid #3a4a6a;background:linear-gradient(#fff,#e8e2d0 45%,#fff);font-size:44px;font-weight:900;color:#3a2a00;cursor:pointer}
+.kodehjul:disabled{opacity:.6;cursor:default}
+.kodehjul.rull{animation:rull .25s ease-out}
+@keyframes rull{from{transform:translateY(-14px);opacity:.3}to{transform:none;opacity:1}}
+#koderOk:disabled{opacity:.5}
 #pil{width:44px;height:44px;border-radius:50%;background:#ffd23f;color:#3b2a00;font:900 26px system-ui;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3)}
 #pil[hidden]{display:none}
 #hint{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(0,0,0,.6);border-radius:12px;padding:6px 12px;font-weight:800;font-size:16px;pointer-events:none;z-index:6}
@@ -84,7 +90,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
     <div class="rad"><span class="chip" id="liv" aria-label="Liv"></span><span class="chip" id="venner"></span><span class="chip" id="egg"></span></div>
     <div class="rad"><div id="maal" role="status" aria-live="polite"></div><div id="pil" aria-hidden="true" hidden>⬆</div></div>
   </div>
-  <div id="hoyre"><button class="rund" id="knappKode" type="button" aria-label="Hemmelig ord">🔑</button><button class="rund" id="knappLag" type="button" aria-label="Mixlingene dine">🐾</button><a class="rund" id="evnAvslutt" href="../../" aria-label="Avslutt" style="display:none">🚪</a></div>
+  <div id="hoyre"><button class="rund" id="knappKode" type="button" aria-label="Admin-kode">🔑</button><button class="rund" id="knappLag" type="button" aria-label="Mixlingene dine">🐾</button><a class="rund" id="evnAvslutt" href="../../" aria-label="Avslutt" style="display:none">🚪</a></div>
 </div>
 <div id="hint" aria-live="polite"></div>
 <div id="melding" role="status" aria-live="polite"></div>
@@ -112,7 +118,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
     </div>
     <button class="stor evn-start" id="startBtn" type="button">▶ Start</button>
     <a class="evn-tilbake" id="evnTilbake" href="../../" hidden>← Tilbake til EVN Studio</a>
-    <div class="evn-ver" id="versjon">Versjon 0.18.0 · prototype</div>
+    <div class="evn-ver" id="versjon">Versjon 0.19.0 · prototype</div>
   </div>
 </div>
 
@@ -135,12 +141,22 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
 
 <div class="lag" id="kode" role="dialog" aria-modal="true" aria-labelledby="kodeTittel">
   <div class="kort">
-    <h1 id="kodeTittel" style="font-size:32px">🔑 Hemmelig ord</h1>
-    <p class="styring" style="margin:4px 0">Kan du det hemmelige ordet? Skriv det og start en 🛡️ admin abuse!</p>
-    <input id="kodeInn" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" aria-label="Det hemmelige ordet" style="font-size:28px;font-weight:800;text-align:center;letter-spacing:4px;padding:10px;border-radius:14px;border:3px solid #c8b88a;width:100%;box-sizing:border-box;text-transform:uppercase">
+    <h1 id="kodeTittel" style="font-size:32px">🔑 Admin-kode</h1>
+    <p class="styring" style="margin:4px 0">Er du admin? Skriv admin-koden og start en 🛡️ admin abuse!</p>
+    <input id="kodeInn" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" aria-label="Admin-koden" style="font-size:28px;font-weight:800;text-align:center;letter-spacing:4px;padding:10px;border-radius:14px;border:3px solid #c8b88a;width:100%;box-sizing:border-box;text-transform:uppercase">
     <p id="kodeSvar" style="min-height:28px;font-size:20px;font-weight:800;text-align:center;margin:8px 0"></p>
-    <button class="stor" id="kodeOk" type="button" style="font-size:24px;min-height:54px">✅ Prøv ordet</button>
+    <button class="stor" id="kodeOk" type="button" style="font-size:24px;min-height:54px">✅ Start</button>
     <button class="stor" id="kodeLukk" type="button" style="background:#e8e2d0;font-size:22px;min-height:50px;margin-top:8px">✕ Lukk</button>
+  </div>
+</div>
+<div class="lag" id="koder" role="dialog" aria-modal="true" aria-labelledby="koderTittel">
+  <div class="kort">
+    <h1 id="koderTittel" style="font-size:32px">🔐 EVN Koder</h1>
+    <p class="styring" id="koderInfo" style="margin:4px 0"></p>
+    <div id="koderHjul" class="koderhjul"></div>
+    <p id="koderSvar" style="min-height:28px;font-size:20px;font-weight:800;text-align:center;margin:8px 0"></p>
+    <button class="stor" id="koderOk" type="button" style="font-size:24px;min-height:54px">🔓 Prøv koden</button>
+    <button class="stor" id="koderLukk" type="button" style="background:#e8e2d0;font-size:22px;min-height:50px;margin-top:8px">✕ Lukk</button>
   </div>
 </div>
 <div class="lag" id="reise" role="dialog" aria-modal="true" aria-labelledby="reiseTittel">
@@ -170,7 +186,7 @@ h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:42px;line-heigh
   </div>
 </div>
 <script>
-window.PL_VERSJON = '0.18.0';
+window.PL_VERSJON = '0.19.0';
 window.addEventListener('error', function (e) { if (e && e.filename && e.filename.indexOf('statistikk') !== -1) return; var f = document.getElementById('feil'); if (f) f.classList.add('vis'); });
 window.PL_INGEN_WEBGL = (function () { try { var c = document.createElement('canvas'); return !(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return true; } })();
 if (window.PL_INGEN_WEBGL) { var b = document.getElementById('startBtn'), p = document.createElement('p'); b.hidden = true; p.style.cssText = 'font-size:18px;font-weight:800;color:#b23a1f;margin:8px 0';
