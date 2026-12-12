@@ -4,7 +4,7 @@
 (function (rot) {
   'use strict';
   var D = {
-    versjon: '0.1.0',
+    versjon: '0.1.1',
     lagring: 'evn-snik-og-stjel-v1',
 
     // Eggtyper. sjanse i prosent, klekk i sekunder, inntekt i mynter per sekund (før biomens gange-tall), tyngde = fart mens du bærer egget
@@ -16,7 +16,7 @@
     },
     eggRekke: ['vanlig', 'sjelden', 'episk', 'legendarisk'],
 
-    // Even valgte biom 1–5 (snegle, skilpadde, and, hare, rev) og godkjente forslaget for 6–15. Bare de to første er spillbare i 0.1.0
+    // Even valgte biom 1–5 (snegle, skilpadde, and, hare, rev) og godkjente forslaget for 6–15. Bare de to første er spillbare i 0.1.1
     biomer: [
       { navn: 'Sneglebiomen',      dyr: 'snegle',     emoji: '🐌', vokterFart: 1.5, sikt: 5.5, gange: 1,  krevSko: 1, spillbar: true,  bakke: '#8fcf6a', pynt: 'sopp' },
       { navn: 'Skilpaddebiomen',   dyr: 'skilpadde',  emoji: '🐢', vokterFart: 2.6, sikt: 6.5, gange: 3,  krevSko: 3, spillbar: true,  bakke: '#d9c784', pynt: 'stein' },

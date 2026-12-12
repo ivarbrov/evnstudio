@@ -33,4 +33,5 @@ Kjerneløkke: løp ut i et biom, ta egget fra et reir mens mamma-dyret ikke ser,
 
 ## Versjoner
 
+- **0.1.1** (ikke publisert): Even 12.12: mamma-dyrene jager deg bare når du har tatt egget deres. Basen er en hage med gress, stakittgjerde og busker, og plassene er små hageflekker med blomster i stedet for lilla rundinger.
 - **0.1.0** (ikke publisert): Første testversjon. Basen med 6 plasser, Sneglebiomen og Skilpaddebiomen (åpnes med sko nivå 3), porter med skilt for biom 3, butikk med sko, plasser og salg av dyr.

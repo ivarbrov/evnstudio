@@ -1,4 +1,4 @@
-/* Snik og Stjel 0.1.0 – Evens spill (12.12.2026). Robot stjeler egg fra mamma-dyr, løper hjem til basen, eggene klekkes og dyrene gir mynter.
+/* Snik og Stjel 0.1.1 – Evens spill (12.12.2026). Robot stjeler egg fra mamma-dyr, løper hjem til basen, eggene klekkes og dyrene gir mynter.
    Verden: basen ved z=0, biomene ligger etter hverandre mot nord (minus z). Bare biom 1 og 2 er spillbare i denne versjonen. */
 'use strict';
 const D = window.SS_D, L = window.SS_L, $ = id => document.getElementById(id);
@@ -72,8 +72,14 @@ for (let i = 0; i < 2; i++) { const b = D.biomer[i], f = mesh(new THREE.PlaneGeo
 { const sti = mesh(new THREE.PlaneGeometry(3.2, 3 * BIOM_L + 14), mat('#c9a46a'), 0, 0.02, BIOM_START - 1.5 * BIOM_L + 6); sti.rotation.x = -Math.PI / 2; scene.add(sti); }
 // Basen
 {
-  const plattform = mesh(new THREE.CylinderGeometry(11.5, 12, 0.3, 40), mat('#e3d6bd'), 0, 0.15, 2); scene.add(plattform);
-  const kant = mesh(new THREE.TorusGeometry(11.6, 0.25, 6, 48), mat('#9c7bd0'), 0, 0.3, 2); kant.rotation.x = Math.PI / 2; scene.add(kant);
+  // Even 12.12: basen er en hage. Gress, hekk og et lite stakittgjerde rundt
+  const plattform = mesh(new THREE.CylinderGeometry(11.5, 12, 0.3, 40), mat('#a8e07c'), 0, 0.15, 2); scene.add(plattform);
+  const kant = mesh(new THREE.TorusGeometry(11.6, 0.22, 6, 48), mat('#b07a43'), 0, 0.3, 2); kant.rotation.x = Math.PI / 2; scene.add(kant);
+  const stolpe = new THREE.BoxGeometry(0.22, 0.9, 0.12), busk = new THREE.SphereGeometry(0.7, 10, 7), blomst = new THREE.SphereGeometry(0.16, 8, 6);
+  for (let a = 0; a < 64; a++) { const v = a / 64 * Math.PI * 2, x = Math.sin(v) * 11.75, z = 2 + Math.cos(v) * 11.75; if (z < -7.5 && Math.abs(x) < 2.6) continue;   // åpning mot stien
+    const o = mesh(stolpe, mat('#fff6e6'), x, 0.6, z); o.rotation.y = v; scene.add(o); }
+  for (const [x, z] of [[-9.5, 7], [9.5, 7], [-6, 10], [6, 10], [-10.5, -3], [10.5, -3]]) { const b = mesh(busk, mat('#4f9e3f'), x, 0.65, z, true); b.scale.set(1.2, 0.9, 1.2); scene.add(b);
+    for (let k = 0; k < 3; k++) scene.add(mesh(blomst, mat(['#ff7eb6', '#ffd23f', '#ffffff'][k]), x + Math.cos(k * 2.1) * 0.75, 1.05, z + Math.sin(k * 2.1) * 0.75)); }
   const skilt = tekstSprite('🏠 Basen din', '#4b2e83'); skilt.scale.set(4.4, 1.1, 1); skilt.position.set(9.5, 2.2, -8.5); scene.add(skilt);
   // Butikkbod
   const bod = new THREE.Group(); bod.position.set(-11.6, 0, 1.5);
@@ -118,7 +124,8 @@ const GEO = {
   pupill: new THREE.SphereGeometry(0.055, 6, 5),
   ring: new THREE.TorusGeometry(0.33, 0.07, 6, 16),
   kuppel: new THREE.SphereGeometry(0.8, 16, 9, 0, Math.PI * 2, 0, Math.PI / 2),
-  bein: new THREE.CylinderGeometry(0.13, 0.15, 0.4, 6)
+  bein: new THREE.CylinderGeometry(0.13, 0.15, 0.4, 6),
+  blomst: new THREE.SphereGeometry(0.13, 8, 6)
 };
 function lagEgg(type) {
   const E = D.egg[type], m = mesh(GEO.egg, mat(E.farge, type === 'vanlig' ? {} : { emissive: C(E.farge), emissiveIntensity: type === 'legendarisk' ? 0.55 : 0.25 }), 0, 0, 0, true);
@@ -196,7 +203,10 @@ function nordgrense() { for (let i = 1; i < D.biomer.length; i++) if (!L.kanBiom
 const plassVis = [], etiketter = $('etiketter');
 function lagPlass(i) {
   const [x, z] = PLASS_POS[i], g = new THREE.Group(); g.position.set(x, 0.3, z);
-  g.add(mesh(new THREE.CylinderGeometry(1.15, 1.2, 0.14, 24), mat('#b79be8'), 0, 0.07, 0));
+  // Even 12.12: hver plass er en liten hageflekk med jord, gress, trekant og blomster (før: lilla runding)
+  g.add(mesh(new THREE.CylinderGeometry(1.2, 1.25, 0.12, 24), mat('#7a5230'), 0, 0.06, 0));
+  g.add(mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.16, 24), mat('#6fc44e'), 0, 0.08, 0));
+  for (let k = 0; k < 4; k++) { const v = k / 4 * Math.PI * 2 + 0.4; g.add(mesh(GEO.blomst, mat(['#ff7eb6', '#ffd23f', '#ffffff', '#b98cff'][k]), Math.cos(v) * 0.92, 0.26, Math.sin(v) * 0.92)); }
   scene.add(g);
   const et = document.createElement('div'); et.className = 'etikett'; et.style.display = 'none'; etiketter.appendChild(et);
   plassVis[i] = { g, innhold: null, nokkel: '', et, tekst: '' };
@@ -358,8 +368,9 @@ function oppdaterVoktere(dt, t) {
     const dRobot = Math.hypot(robotPos.x - g.position.x, robotPos.z - g.position.z);
     const dReir = Math.hypot(robotPos.x - r.pos.x, robotPos.z - r.pos.z);
     const minEgg = baerer && baerer.reir === r;
-    if (v.modus !== 'jakt' && svimmel <= 0 && robotBiom === r.biom && dRobot < B.sikt && (minEgg || dReir < 4.5)) { v.modus = 'jakt'; v.sint.visible = true; }
-    if (v.modus === 'jakt' && (robotBiom !== r.biom || dRobot > B.sikt * 1.7 || (!minEgg && dReir > 7))) { v.modus = 'tilbake'; v.sint.visible = false; }
+    if (v.modus !== 'jakt' && svimmel <= 0 && robotBiom === r.biom && dRobot < B.sikt && minEgg) { v.modus = 'jakt';   // Even 12.12: mamma-dyret jager deg bare når du har tatt egget hennes
+      v.sint.visible = true; }
+    if (v.modus === 'jakt' && (robotBiom !== r.biom || dRobot > B.sikt * 1.7 || !minEgg)) { v.modus = 'tilbake'; v.sint.visible = false; }
     let mx, mz, fart;
     if (v.modus === 'jakt') { mx = robotPos.x; mz = robotPos.z; fart = B.vokterFart; }
     else if (v.modus === 'tilbake') { mx = v.hjem.x; mz = v.hjem.z; fart = B.vokterFart * 0.8; if (Math.hypot(mx - g.position.x, mz - g.position.z) < 0.3) v.modus = 'hjemme'; }
