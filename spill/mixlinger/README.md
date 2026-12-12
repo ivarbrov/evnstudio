@@ -181,3 +181,14 @@ Evens idé (som admin abuse på Roblox):
 - Jungelen: **Jungeltiger** (ild, ⭐), **Froskekonge** (plante, med krone), **Lynpapegøye** (lyn).
 - Gruva: **Grottebjørn** (mørke), **Lavafrosk** (ild, ⭐), **Krystallflaggermus** (is).
 - Japan har fortsatt bare oni-er, og Julelandet bare jule-Mixlinger.
+
+## Versjon 0.22.0 – Eventyret, del 1: Mixling-kongen
+
+Evens eventyr (egen historie):
+
+- Nytt sted **Kongeslottet** 🏰 med borgmurer, tårn, trone og et vann i arenaen.
+- Den slemme **Mixling-kongen** 👑 (nivå 30, 900 liv, krone og kappe). Du trenger 3 Mixlinger med deg.
+- Når du vinner, eksploderer han i **16 biter + 5 beskyttere**: 3 i hver fot, 3 i hver arm, 2 i magen, hals, hode, 2 fotbeskyttere, 2 armbeskyttere og 1 ansiktsbeskytter. De er spredt over Skogen, Jungelen, Gruva, Japan og Slottet (lilla lysstråler og ikoner på kartet).
+- Når alle 21 er funnet, kommer han tilbake som **Mega-kongen** (nivå 45, 1600 liv, rustning). Slå ham til han vakler 💫, og **dytt ham ut i vannet** 🌊.
+- Vrien: han lever fortsatt, og en **port** åpner seg bak tronen. Bak porten er de nest beste Mixlingene, og Demonverdenen under havet har de beste. Det kommer i neste del. Du får kongekrona 👑 som hatt.
+- Lagring: `s.konge = {fase, biter}`.

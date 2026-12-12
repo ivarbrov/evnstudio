@@ -189,6 +189,8 @@ const STEDER = {
     granF: [0x1a2a22, 0x3a4a44], mengde: {busk: 260, stein: 420, sopp: 120, bregne: 300, gress: 1200}, buskF: [0x2a2a30, 0x4a4a55], fjell: [0x3a3440, 0x5a5468, 0x2a2430], snogrense: 0.7, lys: 0.75, takenFog: [18, 62],
     ville: ['skyggeugle', 'skyggeugle', 'grottebjorn', 'kageoni', 'tordenulv', 'skyggeflaggermus', 'nekooni'],
     boss: {art: 'mixlingkonge', x: 0, z: -95, niva: 30, liv: 900, konge: true, navn: 'Mixling-kongen', ikon: '👑', farge: 0x9a3aff, skilt: '👑 Kongens borg'}},
+  porten: {navn: 'Bak porten', ikon: '🚪', apen: false},
+  demon: {navn: 'Demonverdenen', ikon: '😈', apen: false},
   orken: {navn: 'Ørkenen', ikon: '🏜️', apen: false},
   vulkan: {navn: 'Vulkanen', ikon: '🌋', apen: false}
 };
@@ -500,6 +502,7 @@ function synkTrær() {
 
 /* Lavagorillaens fjell i jungelen (Even 11.12): en fjelltopp med glødende lavasprekker der bossen bor */
 const ARENA_R = 15;
+const SJO = BOSS ? {x: BOSS.x + 8.5, z: BOSS.z + 1, r: 3.8} : null;
 if (BOSS) (function () {
   const gulv = new THREE.Mesh(new THREE.CircleGeometry(ARENA_R + 2, 48), new THREE.MeshLambertMaterial({color: BOSS.konge ? 0x5a5664 : 0x4a4038})); gulv.rotation.x = -Math.PI / 2; gulv.position.set(BOSS.x, 0.03, BOSS.z); gulv.receiveShadow = true; scene.add(gulv);
   const lava = new THREE.MeshBasicMaterial({color: BOSS.farge || 0xff5a1a});
@@ -515,7 +518,10 @@ if (BOSS) (function () {
       const fl = boks(0.05, 0.9, 1.3, mat(0x9a3aff)); fl.position.set(t.position.x, 14, t.position.z + 0.6); scene.add(fl); }
     const trone = boks(3, 4.5, 1.2, mat(0x7a1a2a)); trone.position.set(BOSS.x, 2.25, BOSS.z - ARENA_R + 3); scene.add(trone);
     const sete = boks(3, 1.2, 2.2, mat(0x7a1a2a)); sete.position.set(BOSS.x, 0.6, BOSS.z - ARENA_R + 4.4); scene.add(sete);
-    const gull = boks(3.3, 0.4, 1.4, mat(0xffd23f)); gull.position.set(BOSS.x, 4.6, BOSS.z - ARENA_R + 3); scene.add(gull); }
+    const gull = boks(3.3, 0.4, 1.4, mat(0xffd23f)); gull.position.set(BOSS.x, 4.6, BOSS.z - ARENA_R + 3); scene.add(gull);
+    /* vannet du må dytte kongen ut i (Even 12.12) */
+    const vann = new THREE.Mesh(new THREE.CircleGeometry(SJO.r, 36), new THREE.MeshLambertMaterial({color: 0x2a7ad9, emissive: 0x0a2a5a})); vann.rotation.x = -Math.PI / 2; vann.position.set(SJO.x, 0.06, SJO.z); scene.add(vann);
+    const kant = new THREE.Mesh(new THREE.RingGeometry(SJO.r, SJO.r + 0.5, 36), new THREE.MeshLambertMaterial({color: 0x8a8690})); kant.rotation.x = -Math.PI / 2; kant.position.set(SJO.x, 0.07, SJO.z); scene.add(kant); }
   if (!BOSS.konge) lagSkilt('🌋 Lavagorillaens fjell', '#8a2a1a', BOSS.x + Math.cos(inn) * (ARENA_R + 6) + 3, BOSS.z + Math.sin(inn) * (ARENA_R + 6), -inn - Math.PI / 2, 3.6);
   if (BOSS.konge) lagSkilt(BOSS.skilt, '#4a1a6a', BOSS.x + Math.cos(inn) * (ARENA_R + 6) + 3, BOSS.z + Math.sin(inn) * (ARENA_R + 6), -inn - Math.PI / 2, 3.6);
   const l = new THREE.PointLight(BOSS.konge ? 0xb06aff : 0xff6a2a, 1, 30); l.position.set(BOSS.x, 4, BOSS.z); scene.add(l);
@@ -1002,6 +1008,7 @@ function treff(d, f, grunn, fra) {
   d.liv -= r.x; d.glimt = 0.25;
   if (r.tekst && !treff.tid) { treff.tid = 1.5; melding('💥 ' + r.tekst + f.a.navn + ' er sterk mot ' + EL[d.a.el].navn + '!', 1500); }
   const a = Math.atan2(d.x - fra.x, d.z - fra.z), kb = d.boss ? 0.6 : 7; d.skyv.x = Math.sin(a) * kb; d.skyv.z = Math.cos(a) * kb;
+  if (d.boss && d.liv <= 0 && BOSS.konge && s.konge.fase === 2) { d.liv = 1; if (!d.vakler) { d.vakler = true; d.tilst = 'vakler'; d.svakBoble = boble('💫', d.g.userData.hoyde * 4.6 + 1, d.g); melding('💫 Mega-kongen vakler! Løp inn i ham og DYTT ham ut i vannet! 🌊', 5000); } return; }
   if (d.boss) { if (d.liv <= 0) bossSlått(d); return; }
   if (d.tilst === 'vandrer') d.tilst = 'jakter';
   if (d.liv <= d.maks * 0.3) {
@@ -1061,10 +1068,26 @@ function kongeSlått(d) {
     for (let i = 0; i < 16; i++) setTimeout(() => gnister(d.x + (Math.random() - 0.5) * 8, 3, d.z + (Math.random() - 0.5) * 8, i % 2 ? 0x9a3aff : 0xffd23f, 40, 4), i * 90);
     melding('💥💥 KABOOM! Mixling-kongen eksploderte i 16 biter og 5 beskyttere! De er spredt over hele jordkloden. Finn alle sammen! 🔍', 7000);
     setTimeout(leggUtBiter, 1500); return; }
-  /* siste kamp vunnet */
-  s.konge.fase = 3; if (!s.hatter.includes('krone')) s.hatter.push('krone'); lagre(); hud();
-  melding('🏆👑 DU VANT! Mega-kongen er slått for godt, og Mixlinger-verdenen er reddet! Du fikk kongekrona 👑 (🐾 → 🎩). Du er en ekte Mixlinger-helt!', 9000);
 }
+function kongeIVannet(d) {
+  d.tilst = 'fanget'; ville.splice(ville.indexOf(d), 1); d.bar.remove(); if (d.svakBoble) fjernBoble(d.svakBoble); bossVis(null);
+  for (let i = 0; i < 12; i++) setTimeout(() => gnister(SJO.x + (Math.random() - 0.5) * 5, 0.5, SJO.z + (Math.random() - 0.5) * 5, i % 2 ? 0x2a7ad9 : 0xffffff, 30, 3), i * 100);
+  let t = 0; const synk = () => { t += 0.05; d.g.position.y = -t * 3; d.g.position.x = SJO.x; d.g.position.z = SJO.z; if (t < 1.2) setTimeout(synk, 50); else scene.remove(d.g); }; synk();
+  s.konge.fase = 3; if (!s.hatter.includes('krone')) s.hatter.push('krone'); gi_xp(10); lagre(); hud();
+  melding('🌊💦 PLASK! Du dyttet Mega-kongen ut i vannet! 🏆 Du fikk kongekrona 👑 (🐾 → 🎩).', 6000);
+  setTimeout(() => { gnister(SJO.x, 0.4, SJO.z, 0x9a3aff, 20, 1); melding('🫧 ...men det bobler i vannet. Mixling-kongen LEVER FORTSATT! 😱 Og se: en port har åpnet seg bak tronen! 🚪', 7000); visPort(); }, 6500);
+}
+/* Porten bak tronen (Even 12.12): fører til de nest beste Mixlingene. Kommer i neste del av eventyret. */
+const PORT = BOSS && BOSS.konge ? {x: BOSS.x, z: BOSS.z - ARENA_R + 0.8} : null;
+let portG = null;
+function visPort() {
+  if (!PORT || portG) return;
+  portG = new THREE.Group(); portG.position.set(PORT.x + 6, 0, PORT.z); scene.add(portG);
+  [-1, 1].forEach(sd => { const st = boks(0.8, 6, 0.8, mat(0x3a2a4a)); st.position.set(sd * 2, 3, 0); portG.add(st); });
+  const topp = boks(5, 0.9, 0.9, mat(0x3a2a4a)); topp.position.y = 6.2; portG.add(topp);
+  const virvel = new THREE.Mesh(new THREE.CircleGeometry(1.7, 32), new THREE.MeshBasicMaterial({color: 0xb06aff, transparent: true, opacity: 0.8, side: THREE.DoubleSide})); virvel.position.y = 3; virvel.scale.y = 1.6; portG.add(virvel); portG.userData.virvel = virvel;
+}
+const vedPort = () => !!portG && Math.hypot(sp.x - PORT.x - 6, sp.z - PORT.z) < 3.5;
 const lavaKast = [];
 function trekk(nr) {
   if (!startet || pauset || dialog || !følgere.length) return;
@@ -1123,6 +1146,7 @@ function fang() {
   if (!d && vedPass()) { brukPass(); return; }
   if (!d && vedHus()) { apneKal(); return; }
   if (!d && vedKoder()) { apneKoder(); return; }
+  if (!d && vedPort()) { melding('🚪 Porten virvler... Bak den venter de nest beste Mixlingene! Den åpner i neste del av eventyret. 🔜', 4200); return; }
   if (!d || d.fangT) return;
   d.tilst = 'fanget'; d.fangT = 1.2;
   const bur = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({color: 0x9ff0ff, transparent: true, opacity: 0.4}));
@@ -1216,7 +1240,7 @@ function apneReise() {
   dialog = true; const l = $('reiseListe'); l.innerHTML = '';
   Object.keys(STEDER).forEach(k => { const st = STEDER[k], her = k === s.sted;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'mix' + (her ? ' med' : ''); b.disabled = !st.apen || her;
-    b.innerHTML = `<span class="ik">${st.ikon}</span><span><b>${st.navn}</b><small>${her ? '📍 Du er her' : k === 'slott' && st.apen ? (s.konge.fase === 0 ? '👑 Slå den slemme Mixling-kongen!' : s.konge.fase === 1 ? `🔍 Finn kongens biter: ${s.konge.biter.length}/21` : s.konge.fase === 2 ? '⚔️ Den siste kampen venter!' : '🏆 Du har reddet verden!') : !st.apen && k === 'gruve' ? '🔒 Åpne steinraset i skogen først' : st.apen ? (k === 'jul' ? '🎄 Bare i juletida! Trykk for å reise hit' : '▶ Trykk for å reise hit') : k === 'jul' ? '🔒 Åpner igjen 1. desember' : '🔒 Kommer snart'}</small></span>`;
+    b.innerHTML = `<span class="ik">${st.ikon}</span><span><b>${st.navn}</b><small>${her ? '📍 Du er her' : k === 'slott' && st.apen ? (s.konge.fase === 0 ? '👑 Slå den slemme Mixling-kongen!' : s.konge.fase === 1 ? `🔍 Finn kongens biter: ${s.konge.biter.length}/21` : s.konge.fase === 2 ? '⚔️ Den siste kampen venter!' : '🚪 En port har åpnet seg bak tronen...') : !st.apen && k === 'gruve' ? '🔒 Åpne steinraset i skogen først' : st.apen ? (k === 'jul' ? '🎄 Bare i juletida! Trykk for å reise hit' : '▶ Trykk for å reise hit') : k === 'jul' ? '🔒 Åpner igjen 1. desember' : '🔒 Kommer snart'}</small></span>`;
     if (st.apen && !her) b.addEventListener('click', () => reisTil(k));
     l.appendChild(b); });
   $('reise').classList.add('vis'); if (window.EVNPauseInert) EVNPauseInert($('reise'));
@@ -1424,12 +1448,12 @@ function sliten() {
   melding('😴 Uff, du ble sliten! Du hviler deg i leiren.', 3600);
   sp.x = 0; sp.z = 5; sp.liv = MAKS_LIV;
   følgere.forEach((f, i) => { f.x = 1.5 * (i - 1); f.z = 7; });
-  ville.forEach(d => { if (d.tilst === 'jakter') { d.tilst = 'vandrer'; d.liv = d.maks; } if (d.boss) { d.liv = d.maks; d.x = BOSS.x; d.z = BOSS.z; } });
+  ville.forEach(d => { if (d.tilst === 'jakter') { d.tilst = 'vandrer'; d.liv = d.maks; } if (d.boss) { d.liv = d.maks; d.x = BOSS.x; d.z = BOSS.z; if (d.vakler) { d.vakler = false; d.tilst = 'boss'; if (d.svakBoble) { fjernBoble(d.svakBoble); d.svakBoble = null; } } } });
   hud();
 }
 
 function oppdater(dt) {
-  treff.tid = Math.max(0, (treff.tid || 0) - dt); oppdaterAbuse(dt); oppdaterBiter();
+  treff.tid = Math.max(0, (treff.tid || 0) - dt); oppdaterAbuse(dt); oppdaterBiter(); if (portG) portG.userData.virvel.rotation.z += dt * 2;
   /* spilleren */
   let mx = 0, mz = 0;
   if (taster.KeyW || taster.ArrowUp) mz -= 1; if (taster.KeyS || taster.ArrowDown) mz += 1;
@@ -1519,6 +1543,12 @@ function oppdater(dt) {
           lavaKast.push({k, fra: {x: d.x, z: d.z}, til: {x: sp.x, z: sp.z}, t: 0}); }
       } else { mål = Math.hypot(d.x - BOSS.x, d.z - BOSS.z) > 1 ? d.hjem : null; v = 2; if (!iArena) { d.liv = Math.min(d.maks, d.liv + d.maks * 0.05 * dt); } }
       if (d.slag > 0) { d.slag -= dt; d.g.userData.kropp.position.y = Math.sin(d.slag / 0.5 * Math.PI) * 1.2; }
+    } else if (d.tilst === 'vakler') {
+      /* Mega-kongen er svimmel: han angriper ikke, og du kan dytte ham */
+      bossVis(d); const R = 2.6;
+      if (ds < R && ds > 0.01) { const px = (d.x - sp.x) / ds, pz = (d.z - sp.z) / ds; d.x = sp.x + px * R; d.z = sp.z + pz * R; }
+      d.rot += dt * 2; d.g.userData.kropp.rotation.z = Math.sin(performance.now() / 200) * 0.15;
+      if (Math.hypot(d.x - SJO.x, d.z - SJO.z) < SJO.r - 0.5) { kongeIVannet(d); return; }
     } else if (d.tilst === 'svak') {
       d.svakT -= dt;
       if (d.svakT <= 0) { d.tilst = 'jakter'; d.liv = d.maks * 0.6; if (d.svakBoble) { fjernBoble(d.svakBoble); d.svakBoble = null; } }
@@ -1555,9 +1585,9 @@ function oppdater(dt) {
   for (let i = partikler.length - 1; i >= 0; i--) { const p = partikler[i]; p.t -= dt; p.vy -= 9 * dt; p.p.position.x += p.vx * dt; p.p.position.y = Math.max(0.05, p.p.position.y + p.vy * dt); p.p.position.z += p.vz * dt; p.m.opacity = Math.min(1, p.t * 2); if (p.t <= 0) { scene.remove(p.p); partikler.splice(i, 1); } }
   flammer.forEach((f, i) => { f.scale.y = 0.8 + Math.sin(performance.now() / 90 + i) * 0.3; });
 
-  const svak = nærSvak(), reis = !svak && vedKlode(), pass = !svak && !reis && vedPass(), hus = !svak && !reis && !pass && vedHus(), kod = !svak && !reis && !pass && !hus && vedKoder(), hk = svak ? 'fang' : reis ? 'reis' : pass ? 'pass' : hus ? 'hus' : kod ? 'koder' : '';
+  const svak = nærSvak(), reis = !svak && vedKlode(), pass = !svak && !reis && vedPass(), hus = !svak && !reis && !pass && vedHus(), kod = !svak && !reis && !pass && !hus && vedKoder(), prt = !svak && vedPort(), hk = svak ? 'fang' : reis ? 'reis' : pass ? 'pass' : hus ? 'hus' : kod ? 'koder' : prt ? 'port' : '';
   const kn = $('knappHandling'); kn.hidden = !hk;
-  if (hk && kn.dataset.m !== hk) { kn.dataset.m = hk; kn.innerHTML = '<kbd>E</kbd>' + (hk === 'fang' ? '🎯' : hk === 'reis' ? '🌍' : hk === 'hus' ? '🍪' : hk === 'koder' ? '🌭' : STED.passTil === 'skog' ? '🌲' : '⛏️'); kn.setAttribute('aria-label', hk === 'fang' ? 'Fang' : hk === 'reis' ? 'Reis videre' : hk === 'hus' ? 'Pepperkakehuset' : hk === 'koder' ? 'EVN Koder' : 'Gruva'); }
+  if (hk && kn.dataset.m !== hk) { kn.dataset.m = hk; kn.innerHTML = '<kbd>E</kbd>' + (hk === 'fang' ? '🎯' : hk === 'reis' ? '🌍' : hk === 'hus' ? '🍪' : hk === 'koder' ? '🌭' : hk === 'port' ? '🚪' : STED.passTil === 'skog' ? '🌲' : '⛏️'); kn.setAttribute('aria-label', hk === 'fang' ? 'Fang' : hk === 'reis' ? 'Reis videre' : hk === 'hus' ? 'Pepperkakehuset' : hk === 'koder' ? 'EVN Koder' : hk === 'port' ? 'Porten' : 'Gruva'); }
   $('hint').textContent = svak ? (TOUCH ? `Trykk 🎯 for å fange ${svak.a.navn}` : `Trykk E for å fange ${svak.a.navn}`) : reis ? (TOUCH ? 'Trykk 🌍 for å reise videre' : 'Trykk E for å reise videre') : pass ? (STED.passTil === 'skog' ? 'Trykk ' + (TOUCH ? '🌲' : 'E') + ' for å gå ut av gruva' : s.gruveApen ? 'Trykk ' + (TOUCH ? '⛏️' : 'E') + ' for å gå inn i gruva' : 'Trykk ' + (TOUCH ? '⛏️' : 'E') + ' ved steinraset') : hus ? 'Trykk ' + (TOUCH ? '🍪' : 'E') + ' for å gå inn i pepperkakehuset' : '';
   if (snøfall.p) { const a = snøfall.p.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * 2.2; if (y < 0) y += 20; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(y + i) * dt * 0.3); } a.needsUpdate = true; snøfall.p.position.set(sp.x, 0, sp.z); }
   klode.rotation.y += dt * 0.6; klode.userData.glod.material.opacity = 0.3 + Math.abs(Math.sin(performance.now() / 500)) * 0.4;
@@ -1596,6 +1626,7 @@ function nyBoss() {
   g.position.set(d.x, 0, d.z); ville.push(d); return d;
 }
 if (BOSS && !(BOSS.konge && (s.konge.fase === 1 || s.konge.fase === 3))) nyBoss();
+if (BOSS && BOSS.konge && s.konge.fase === 3) visPort();
 for (let i = 0; i < 9; i++) nyttEgg();
 leggUtBiter();
 for (let i = 0; i < 3; i++) nyHatt();
@@ -1653,5 +1684,5 @@ EVNNullstill({
   plasser: el => { $('startBtn').after(el); }, vis: () => !startet
 });
 /* Testkrok for automatiske tester (bare med ?test) */
-if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag, lagDyr, ARTER, scene, kamera, PASS, VERDEN, BOSS, HUS, apneKal, lukkKal, DAG_I_DAG, tell, hattSteder, HATTER, lagHatt, tegnHattvalg, apneReise, lukkReise, reisTil, STED, KLODE, abuse, startAbuse, apneKode, bokstaver, apneKoder, KODER, ORD, manglerBokst, kongeBiter, BITER, BOSS_: () => BOSS};
+if (TESTMODUS) window.__mx = {s, sp, ville, følgere: () => følgere, eggSteder, trekk, fang, treff, klekk, apneLag, lukkLag, byggLag, lagDyr, ARTER, scene, kamera, PASS, VERDEN, BOSS, HUS, apneKal, lukkKal, DAG_I_DAG, tell, hattSteder, HATTER, lagHatt, tegnHattvalg, apneReise, lukkReise, reisTil, STED, KLODE, abuse, startAbuse, apneKode, bokstaver, apneKoder, KODER, ORD, manglerBokst, kongeBiter, BITER, BOSS_: () => BOSS, SJO, visPort, vedPort};
 })();
